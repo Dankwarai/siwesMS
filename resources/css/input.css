@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+    .nav-link {
+        @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-white/10 hover:text-white;
+    }
+    .nav-active {
+        @apply bg-brand text-white shadow-card;
+    }
+    .nav-group-label {
+        @apply px-3 pb-1.5 pt-4 text-[11px] font-bold uppercase tracking-wider text-slate-500;
+    }
+    .card {
+        @apply rounded-2xl bg-white p-5 shadow-card ring-1 ring-slate-100;
+    }
+    .card-hover {
+        @apply transition hover:-translate-y-0.5 hover:shadow-lg;
+    }
+    .chip-check {
+        @apply inline-flex cursor-pointer items-center;
+    }
+    .chip-check input {
+        @apply sr-only;
+    }
+    .chip-check span {
+        @apply rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 transition;
+    }
+    .chip-check input:checked + span {
+        @apply border-brand bg-brand-50 text-brand;
+    }
+    .dark .card {
+        @apply bg-navy-dark ring-white/10;
+    }
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-4;
+    }
+    .btn-primary {
+        @apply btn bg-brand text-white shadow-card hover:bg-brand-600 focus:ring-brand/30;
+    }
+    .btn-secondary {
+        @apply btn bg-white text-navy ring-1 ring-slate-200 hover:bg-slate-50 focus:ring-slate-200;
+    }
+    .btn-danger {
+        @apply btn bg-red-500 text-white hover:bg-red-600 focus:ring-red-300;
+    }
+    .btn-sm {
+        @apply px-3 py-1.5 text-xs;
+    }
+    .input {
+        @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15;
+    }
+    .dark .input {
+        @apply border-white/10 bg-navy-dark text-slate-100;
+    }
+    .label {
+        @apply mb-1.5 block text-sm font-semibold text-navy;
+    }
+    .dark .label {
+        @apply text-slate-200;
+    }
+    .table-wrap {
+        @apply overflow-x-auto rounded-2xl ring-1 ring-slate-100;
+    }
+    .table {
+        @apply w-full text-sm;
+    }
+    .table thead th {
+        @apply border-b border-slate-200 bg-slate-50 px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-500;
+    }
+    .table tbody td {
+        @apply border-b border-slate-100 px-4 py-3 align-middle text-slate-700;
+    }
+    .table tbody tr {
+        @apply transition hover:bg-slate-50/70;
+    }
+    .badge {
+        @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+    }
+    .empty-state {
+        @apply flex flex-col items-center justify-center px-6 py-14 text-center;
+    }
+    .stat-icon {
+        @apply flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl;
+    }
+    .dark .text-navy { color: #e2e8f0; }
+    .dark .card .text-navy { color: #f1f5f9; }
+}

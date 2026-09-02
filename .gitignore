@@ -1,0 +1,30 @@
+# Dependencies
+/vendor/
+/node_modules/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Runtime generated / user uploads
+/storage/logs/*
+/storage/backups/*
+/storage/uploads/*
+!/storage/logs/.htaccess
+!/storage/backups/.htaccess
+!/storage/uploads/.htaccess
+
+# Test / build artifacts
+/.phpunit.cache/
+/composer.phar
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Logs & temp
+*.log
