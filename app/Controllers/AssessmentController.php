@@ -227,8 +227,8 @@ class AssessmentController extends Controller
             'module_id'       => ($_POST['module_id'] ?? '') !== '' ? (int) $_POST['module_id'] : null,
             'max_score'       => (float) ($_POST['max_score'] ?? 100),
             'pass_score'      => (float) ($_POST['pass_score'] ?? 50),
-            'assessment_date' => $_POST['assessment_date'] ?? null,
-            'due_date'        => $_POST['due_date'] ?? null,
+            'assessment_date' => ($_POST['assessment_date'] ?? '') ?: null,
+            'due_date'        => ($_POST['due_date'] ?? '') ?: null,
             'description'     => trim((string) ($_POST['description'] ?? '')),
         ];
     }

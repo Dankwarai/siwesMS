@@ -76,6 +76,11 @@ class AttendanceController extends Controller
             flash('error', 'Select a batch first.');
             back('attendance/record');
         }
+        $v = Validator::make(['date' => $date])->required('date')->date('date');
+        if ($v->fails() || $date > date('Y-m-d')) {
+            flash('error', $v->fails() ? array_values($v->errors())[0] : 'Attendance cannot be recorded for a future date.');
+            back('attendance/record?batch_id=' . $batchId);
+        }
 
         $students = $this->batchStudents($batchId);
 

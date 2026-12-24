@@ -150,7 +150,12 @@ class ProgressController extends Controller
             abort(403, 'You can only edit progress for students assigned to you.');
         }
         $data = $this->validated();
-        Database::update('progress', $data, 'id = ?', [(int) $params['id']]);
+        try {
+            Database::update('progress', $data, 'id = ?', [(int) $params['id']]);
+        } catch (\PDOException $e) {
+            flash('error', 'Unable to update progress. This student may already have a record for that topic.');
+            back('progress/' . $params['id'] . '/edit');
+        }
         Database::insert('progress_logs', [
             'progress_id' => (int) $params['id'],
             'user_id'     => auth_id(),
@@ -201,7 +206,7 @@ class ProgressController extends Controller
             'progress_status' => $_POST['progress_status'] ?? 'in_progress',
             'score'           => ($_POST['score'] ?? '') !== '' ? (int) $_POST['score'] : null,
             'manager_comment' => trim((string) ($_POST['manager_comment'] ?? '')),
-            'progress_date'   => $_POST['progress_date'] ?? date('Y-m-d'),
+            'progress_date'   => ($_POST['progress_date'] ?? '') ?: date('Y-m-d'),
         ];
     }
 

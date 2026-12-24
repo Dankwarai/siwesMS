@@ -377,13 +377,16 @@ class StudentController extends Controller
 
     private function createLinkedLogin(array $data, string $studentId, int $studentPk, string $roleSlug = 'student'): void
     {
+        // users.email is required and unique, so a login needs an email address
+        if (empty($data['email'])) {
+            return;
+        }
+
         // If a login already exists for this email, link the student profile to it
-        if (!empty($data['email'])) {
-            $existing = Database::fetch('SELECT id FROM users WHERE email = ?', [$data['email']]);
-            if ($existing) {
-                Database::update('students', ['user_id' => (int) $existing['id']], 'id = ?', [$studentPk]);
-                return;
-            }
+        $existing = Database::fetch('SELECT id FROM users WHERE email = ?', [$data['email']]);
+        if ($existing) {
+            Database::update('students', ['user_id' => (int) $existing['id']], 'id = ?', [$studentPk]);
+            return;
         }
 
         // Determine username: prefer matric_no, fall back to name-based slug
@@ -457,7 +460,7 @@ class StudentController extends Controller
         }
 
         // Warn if email is missing — no login account will be created for this student
-        if (trim((string) ($_POST['email'] ?? '')) === '') {
+        if ($studentId === null && trim((string) ($_POST['email'] ?? '')) === '') {
             flash('warning', 'No email provided — a login account will NOT be created for this student.');
         }
 

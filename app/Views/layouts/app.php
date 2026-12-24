@@ -65,11 +65,21 @@ function nav_active(string $needle, string $currentPath): string
                 <i class="fa-solid fa-gauge-high w-5 text-center"></i> Dashboard
             </a>
 
-            <?php if (can('students.view') || can('managers.view') || can('instructors.view') || can('batches.view') || can('curriculum.view') || can('timetable.view')) { ?>
+            <?php if (can('students.view') || can('students.applications.view') || can('managers.view') || can('instructors.view') || can('batches.view') || can('curriculum.view') || can('timetable.view')) { ?>
             <p class="nav-group-label">Training</p>
             <?php if (can('students.view')) { ?>
             <a href="<?= e(url('students')) ?>" class="nav-link <?= nav_active('/students', $currentPath) ?>">
                 <i class="fa-solid fa-user-graduate w-5 text-center"></i> Students
+            </a>
+            <?php } ?>
+            <?php if (can('students.applications.view')) { ?>
+            <a href="<?= e(url('admin/applications')) ?>" class="nav-link <?= nav_active('/admin/applications', $currentPath) ?>">
+                <i class="fa-solid fa-file-signature w-5 text-center"></i> Applications
+                <?php
+                $awaitingReview = (int) \App\Database::scalar('SELECT COUNT(*) FROM student_applications WHERE status IN ("pending", "under_review") AND deleted_at IS NULL');
+                if ($awaitingReview > 0) { ?>
+                <span class="ml-auto inline-flex items-center justify-center px-2 py-0.5 text-[10px] font-bold text-white bg-brand rounded-full"><?= $awaitingReview ?></span>
+                <?php } ?>
             </a>
             <?php } ?>
             <?php if (can('managers.view')) { ?>

@@ -239,7 +239,7 @@ class StudentApplicationController extends Controller
     private function validated(): array
     {
         $v = Validator::make($_POST)
-            ->required('first_name', 'last_name', 'email', 'phone', 'institution', 'course', 'matric_no')
+            ->required('first_name', 'last_name', 'email', 'phone', 'institution', 'course', 'matric_no', 'siwes_start_date', 'siwes_end_date')
             ->email('email')
             ->phone('phone')
             ->date('date_of_birth')

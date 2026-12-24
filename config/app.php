@@ -47,7 +47,8 @@ foreach (glob($dir . '/*.php') ?: [] as $file) {
 
 // ---- Error reporting ------------------------------------------------------
 if (APP_DEBUG) {
-    error_reporting(E_ALL);
+    // Displayed library deprecations would corrupt PDF and image downloads.
+    error_reporting(E_ALL & ~E_DEPRECATED);
     ini_set('display_errors', '1');
 } else {
     error_reporting(E_ALL);
