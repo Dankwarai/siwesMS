@@ -48,6 +48,10 @@ class Student extends BaseModel
             $where[] = 'st.primary_manager_id = :mgr';
             $params['mgr'] = $filters['manager_id'];
         }
+        if (!empty($filters['instructor_id'])) {
+            $where[] = 'st.secondary_instructor_id = :instr';
+            $params['instr'] = $filters['instructor_id'];
+        }
 
         $count = (int) Database::scalar(
             'SELECT COUNT(*) FROM students st WHERE ' . implode(' AND ', $where),
@@ -90,6 +94,15 @@ class Student extends BaseModel
     public static function listForManager(int $managerId, int $perPage = 15, array $filters = []): array
     {
         $filters = array_replace($filters, ['manager_id' => $managerId]);
+        return self::listForAdmin($perPage, $filters);
+    }
+
+    /**
+     * Students visible to an authenticated instructor (assigned to them).
+     */
+    public static function listForInstructor(int $instructorId, int $perPage = 15, array $filters = []): array
+    {
+        $filters = array_replace($filters, ['instructor_id' => $instructorId]);
         return self::listForAdmin($perPage, $filters);
     }
 

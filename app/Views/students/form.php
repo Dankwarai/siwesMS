@@ -37,15 +37,6 @@
                     <input id="address" name="address" value="<?= e(old('address', $student['address'] ?? '')) ?>" class="input"></div>
                 <div><label class="label" for="photo">Profile Photo</label>
                     <input type="file" id="photo" name="photo" accept="image/*" class="input"></div>
-                <?php if (!$student) { ?>
-                <div><label class="label" for="role_slug">Account Role <span class="text-red-500">*</span></label>
-                    <select id="role_slug" name="role_slug" required class="input">
-                        <?php foreach (array_filter($roles, fn($r) => $r['slug'] === 'student') as $r) { ?>
-                        <option value="<?= e($r['slug']) ?>" <?= (old('role_slug', 'student') === $r['slug']) ? 'selected' : '' ?>><?= e(ucwords(str_replace('_', ' ', $r['name']))) ?></option>
-                        <?php } ?>
-                    </select>
-                    <p class="mt-1 text-xs text-slate-400">Students are granted the Student role on the login account created for this profile.</p></div>
-                <?php } ?>
             </div>
         </div>
 
@@ -61,7 +52,13 @@
                 <div><label class="label" for="level">Level</label>
                     <input id="level" name="level" value="<?= e(old('level', $student['level'] ?? '')) ?>" placeholder="300 Level" class="input"></div>
                 <div class="sm:col-span-2"><label class="label" for="matric_no">Matriculation Number</label>
-                    <input id="matric_no" name="matric_no" value="<?= e(old('matric_no', $student['matric_no'] ?? '')) ?>" class="input"></div>
+                    <input id="matric_no" name="matric_no" value="<?= e(old('matric_no', $student['matric_no'] ?? '')) ?>" class="input">
+                    <?php if (!$student): ?>
+                    <p class="mt-1 text-xs text-slate-500"><i class="fa-solid fa-circle-info mr-1 text-brand"></i>
+                        This will be the student's <strong>login username</strong>. The system generates a temporary password that the student must change at first login.
+                    </p>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
 
@@ -74,8 +71,8 @@
                     <input type="date" id="siwes_end_date" name="siwes_end_date" value="<?= e(old('siwes_end_date', $student['siwes_end_date'] ?? '')) ?>" class="input"></div>
                 <div><label class="label" for="duration_months">Duration (months)</label>
                     <select id="duration_months" name="duration_months" class="input">
-                        <?php foreach ([3, 4, 5, 6] as $m) { ?>
-                        <option value="<?= $m ?>" <?= (int) old('duration_months', $student['duration_months'] ?? 3) === $m ? 'selected' : '' ?>><?= $m ?> months</option>
+                        <?php foreach (range(1, 12) as $m) { ?>
+                        <option value="<?= $m ?>" <?= (int) old('duration_months', $student['duration_months'] ?? 3) === $m ? 'selected' : '' ?>><?= $m ?> month<?= $m > 1 ? 's' : '' ?></option>
                         <?php } ?>
                     </select></div>
                 <div><label class="label" for="training_status">Training Status</label>

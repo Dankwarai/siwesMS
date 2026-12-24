@@ -9,7 +9,6 @@ use App\Database;
 use App\Models\Batch;
 use App\Models\Instructor;
 use App\Models\Manager;
-use App\Models\Role;
 use App\Models\Setting;
 use App\Models\Student;
 use App\Services\UploadService;
@@ -28,9 +27,14 @@ class StudentController extends Controller
             'page'       => (int) ($_GET['page'] ?? 1),
         ];
 
-        $pagination = has_role('manager') && !is_admin()
+        $isManager    = has_role('manager') && !is_admin();
+        $isInstructor = has_role('instructor') && !is_admin();
+
+        $pagination = $isManager
             ? Student::listForManager($this->managerId(), 15, $filters)
-            : Student::listForAdmin(15, $filters);
+            : ($isInstructor
+                ? Student::listForInstructor($this->instructorId(), 15, $filters)
+                : Student::listForAdmin(15, $filters));
 
         $this->view('students/index', [
             'pageTitle'  => 'Students',
@@ -39,7 +43,7 @@ class StudentController extends Controller
             'batches'    => Batch::activeOptions(),
             'managers'   => Manager::activeOptions(),
             'statuses'   => Student::STATUSES,
-            'myOnly'     => has_role('manager') && !is_admin(),
+            'myOnly'     => $isManager || $isInstructor,
         ]);
     }
 
@@ -47,6 +51,12 @@ class StudentController extends Controller
     {
         $m = Database::fetch('SELECT id FROM managers WHERE user_id = ?', [auth_id()]);
         return $m ? (int) $m['id'] : 0;
+    }
+
+    private function instructorId(): int
+    {
+        $i = Database::fetch('SELECT id FROM instructors WHERE user_id = ?', [auth_id()]);
+        return $i ? (int) $i['id'] : 0;
     }
 
     public function create(): void
@@ -58,7 +68,6 @@ class StudentController extends Controller
             'managers'    => Manager::activeOptions(),
             'instructors' => Instructor::listForAdmin(500),
             'statuses'    => Student::STATUSES,
-            'roles'       => Role::all(),
         ]);
     }
 
@@ -67,13 +76,10 @@ class StudentController extends Controller
         $this->requireCsrf();
         $data = $this->validated();
 
-        $roleSlug = (string) ($_POST['role_slug'] ?? 'student');
-        if (!in_array($roleSlug, array_column(Role::all(), 'slug'), true)) {
-            $roleSlug = 'student';
-        }
+        $roleSlug = 'student'; // Students are always assigned the student role
 
-        $next = (int) Database::scalar('SELECT COUNT(*) FROM students') + 1;
-        $data['student_id'] = 'SIW-' . date('Y') . '-' . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+        $maxId = (int) Database::scalar('SELECT COALESCE(MAX(id), 0) FROM students') + 1;
+        $data['student_id'] = 'SIW-' . date('Y') . '-' . str_pad((string) $maxId, 4, '0', STR_PAD_LEFT);
 
         try {
             $id = Database::insert('students', $data);
@@ -105,7 +111,6 @@ class StudentController extends Controller
             'managers'    => Manager::activeOptions(),
             'instructors' => Instructor::listForAdmin(500),
             'statuses'    => Student::STATUSES,
-            'roles'       => Role::all(),
         ]);
     }
 
@@ -117,7 +122,7 @@ class StudentController extends Controller
             abort(404, 'Student not found.');
         }
 
-        $data = $this->validated();
+        $data = $this->validated((int) $params['id']);
 
         try {
             Database::update('students', $data, 'id = ?', [(int) $params['id']]);
@@ -160,7 +165,7 @@ class StudentController extends Controller
             abort(404, 'Student not found.');
         }
 
-        if (has_role('manager') && !is_admin()) {
+        if ((has_role('manager') || has_role('instructor')) && !is_admin()) {
             $mine = Database::fetch(
                 'SELECT id FROM students WHERE id = ?
                  AND (primary_manager_id = (SELECT id FROM managers WHERE user_id = ?)
@@ -372,32 +377,39 @@ class StudentController extends Controller
 
     private function createLinkedLogin(array $data, string $studentId, int $studentPk, string $roleSlug = 'student'): void
     {
-        if (empty($data['email'])) {
-            return;
-        }
-        $base = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $data['first_name'] . '.' . $data['last_name']));
-        $username = substr($base, 0, 24) . '-' . substr($studentId, -3);
-
         // If a login already exists for this email, link the student profile to it
-        $existing = Database::fetch('SELECT id FROM users WHERE email = ?', [$data['email']]);
-        if ($existing) {
-            Database::update('students', ['user_id' => (int) $existing['id']], 'id = ?', [$studentPk]);
-            return;
+        if (!empty($data['email'])) {
+            $existing = Database::fetch('SELECT id FROM users WHERE email = ?', [$data['email']]);
+            if ($existing) {
+                Database::update('students', ['user_id' => (int) $existing['id']], 'id = ?', [$studentPk]);
+                return;
+            }
+        }
+
+        // Determine username: prefer matric_no, fall back to name-based slug
+        $matricNo = trim((string) ($data['matric_no'] ?? ''));
+        if ($matricNo !== '') {
+            // Use matric number as username (lowercase, spaces replaced with dashes)
+            $usernameBase = strtolower(preg_replace('/\s+/', '-', $matricNo));
+        } else {
+            $base = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $data['first_name'] . '.' . $data['last_name']));
+            $usernameBase = substr($base, 0, 24) . '-' . substr($studentId, -3);
         }
 
         // Avoid username collisions
-        $candidate = $username;
+        $candidate = $usernameBase;
         $suffix = 1;
         while (Database::fetch('SELECT id FROM users WHERE username = ?', [$candidate])) {
-            $candidate = $username . '-' . ($suffix++);
+            $candidate = $usernameBase . '-' . ($suffix++);
         }
 
-        $tempPassword = \App\Services\AuthService::temporaryPassword();
+        $initialPassword = \App\Services\AuthService::temporaryPassword();
+
         $uid = Database::insert('users', [
             'name'                 => trim($data['first_name'] . ' ' . $data['last_name']),
             'username'             => $candidate,
-            'email'                => $data['email'],
-            'password_hash'        => password_hash($tempPassword, PASSWORD_DEFAULT),
+            'email'                => $data['email'] ?? '',
+            'password_hash'        => password_hash($initialPassword, PASSWORD_DEFAULT),
             'status'               => 'active',
             'must_change_password' => 1,
         ]);
@@ -407,20 +419,25 @@ class StudentController extends Controller
         }
         Database::update('students', ['user_id' => $uid], 'id = ?', [$studentPk]);
 
-        $appName = (string) Setting::get('app.name', 'S&I IT Partners');
-        Mailer::send(
-            $data['email'],
-            'Your ' . $appName . ' student account',
-            '<p>Hello ' . e(trim($data['first_name'] . ' ' . $data['last_name'])) . ',</p>'
-                . '<p>An account has been created for you on ' . e($appName) . '.</p>'
-                . '<p>Username: <strong>' . e($candidate) . '</strong><br>Temporary password: <strong>' . e($tempPassword) . '</strong></p>'
-                . '<p>Please log in and change your password immediately.</p>',
-            "Username: $candidate" . PHP_EOL . "Temporary password: $tempPassword" . PHP_EOL . 'Please change it on first login.'
-        );
-        flash('success', 'Student registered. Temporary login — username: ' . $candidate . ' | password: ' . $tempPassword . ' (user must change it on first login)');
+        // Send welcome email if email provided
+        if (!empty($data['email'])) {
+            $appName = (string) Setting::get('app.name', 'S&I IT Partners');
+            Mailer::send(
+                $data['email'],
+                'Your ' . $appName . ' student account',
+                '<p>Hello ' . e(trim($data['first_name'] . ' ' . $data['last_name'])) . ',</p>'
+                    . '<p>An account has been created for you on ' . e($appName) . '.</p>'
+                    . '<p>Username (Matric No.): <strong>' . e($candidate) . '</strong><br>'
+                    . 'Temporary password: <strong>' . e($initialPassword) . '</strong></p>'
+                    . '<p>Please log in and change your password immediately.</p>',
+                "Username: $candidate" . PHP_EOL . "Initial password: $initialPassword" . PHP_EOL . 'Please change it on first login.'
+            );
+        }
+
+        flash('success', 'Student registered. Login credentials — username: ' . $candidate . ' | password: ' . $initialPassword . ' (must be changed on first login)');
     }
 
-    private function validated(): array
+    private function validated(?int $studentId = null): array
     {
         $v = Validator::make($_POST)
             ->required('first_name', 'last_name', 'batch_id', 'primary_manager_id')
@@ -439,14 +456,42 @@ class StudentController extends Controller
             back('students/create');
         }
 
+        // Warn if email is missing — no login account will be created for this student
+        if (trim((string) ($_POST['email'] ?? '')) === '') {
+            flash('warning', 'No email provided — a login account will NOT be created for this student.');
+        }
+
+        // End date must be after start date
+        $start = trim((string) ($_POST['siwes_start_date'] ?? ''));
+        $end   = trim((string) ($_POST['siwes_end_date'] ?? ''));
+        if ($start !== '' && $end !== '' && $end <= $start) {
+            $_SESSION['old_input'] = $_POST;
+            flash('error', 'SIWES end date must be after the start date.');
+            back('students/create');
+        }
+
+        // matric_no uniqueness (skip check when empty)
+        $matricNo = trim((string) ($_POST['matric_no'] ?? ''));
+        if ($matricNo !== '') {
+            $existing = Database::fetch(
+                'SELECT id FROM students WHERE matric_no = ? AND deleted_at IS NULL AND id <> ?',
+                [$matricNo, $studentId ?? 0]
+            );
+            if ($existing) {
+                $_SESSION['old_input'] = $_POST;
+                flash('error', 'A student with matriculation number "' . htmlspecialchars($matricNo, ENT_QUOTES) . '" already exists.');
+                back('students/create');
+            }
+        }
+
         $pick = fn(string $k) => ($_POST[$k] ?? '') !== '' ? (int) $_POST[$k] : null;
 
         $data = [
             'first_name'       => trim((string) $_POST['first_name']),
             'middle_name'      => trim((string) ($_POST['middle_name'] ?? '')),
             'last_name'        => trim((string) $_POST['last_name']),
-            'gender'           => $_POST['gender'] ?? null,
-            'date_of_birth'    => $_POST['date_of_birth'] ?? null,
+            'gender'           => ($_POST['gender'] ?? '') ?: null,
+            'date_of_birth'    => ($_POST['date_of_birth'] ?? '') ?: null,
             'phone'            => trim((string) ($_POST['phone'] ?? '')),
             'email'            => trim((string) ($_POST['email'] ?? '')),
             'address'          => trim((string) ($_POST['address'] ?? '')),
@@ -455,8 +500,8 @@ class StudentController extends Controller
             'course'           => trim((string) ($_POST['course'] ?? '')),
             'level'            => trim((string) ($_POST['level'] ?? '')),
             'matric_no'        => trim((string) ($_POST['matric_no'] ?? '')),
-            'siwes_start_date' => $_POST['siwes_start_date'] ?? null,
-            'siwes_end_date'   => $_POST['siwes_end_date'] ?? null,
+            'siwes_start_date' => $start !== '' ? $start : null,
+            'siwes_end_date'   => $end !== '' ? $end : null,
             'duration_months'  => (int) ($_POST['duration_months'] ?? 3),
             'batch_id'         => $pick('batch_id'),
             'primary_manager_id'   => $pick('primary_manager_id'),
