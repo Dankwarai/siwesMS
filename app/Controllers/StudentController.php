@@ -137,6 +137,11 @@ class StudentController extends Controller
             back('students/' . $params['id'] . '/edit');
         }
 
+        // Students saved without an email get their login once one is added
+        if (empty($student['user_id'])) {
+            $this->createLinkedLogin($data, $student['student_id'], (int) $params['id']);
+        }
+
         $this->audit('students.update', 'Students', (int) $params['id'], 'Updated student ' . $student['student_id']);
         flash('success', 'Student profile updated successfully.');
         redirect('students/' . $params['id']);
@@ -382,9 +387,19 @@ class StudentController extends Controller
             return;
         }
 
-        // If a login already exists for this email, link the student profile to it
+        // Reuse a login with this email only if it is a student account nobody else uses.
+        // Deleting a student deactivates the linked login, so never link a staff account.
         $existing = Database::fetch('SELECT id FROM users WHERE email = ?', [$data['email']]);
         if ($existing) {
+            $otherRoles = (int) Database::scalar(
+                'SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.slug <> ?',
+                [(int) $existing['id'], 'student']
+            );
+            $linked = Database::fetch('SELECT id FROM students WHERE user_id = ? AND id <> ?', [(int) $existing['id'], $studentPk]);
+            if ($otherRoles > 0 || $linked) {
+                flash('warning', 'This email already belongs to another account, so no student login was created. Use a different email.');
+                return;
+            }
             Database::update('students', ['user_id' => (int) $existing['id']], 'id = ?', [$studentPk]);
             return;
         }
@@ -437,7 +452,7 @@ class StudentController extends Controller
             );
         }
 
-        flash('success', 'Student registered. Login credentials — username: ' . $candidate . ' | password: ' . $initialPassword . ' (must be changed on first login)');
+        flash('credentials', 'Student login created. Login credentials — username: ' . $candidate . ' | password: ' . $initialPassword . ' (must be changed on first login)');
     }
 
     private function validated(?int $studentId = null): array

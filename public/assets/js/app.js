@@ -62,14 +62,23 @@
     /* =====================================================================
      * Flash messages -> SweetAlert2
      */
-    document.querySelectorAll('[data-flash]').forEach(function (el) {
+    // One at a time: SweetAlert2 replaces whatever is already open.
+    var flashQueue = Array.prototype.slice.call(document.querySelectorAll('[data-flash]'));
+    function showNextFlash() {
+        if (!flashQueue.length) return;
+        if (Swal.isVisible()) { setTimeout(showNextFlash, 300); return; }
+        var el = flashQueue.shift();
         var type = el.getAttribute('data-flash');
         var message = el.getAttribute('data-message');
-        if (!message) return;
+        if (!message) { showNextFlash(); return; }
         var config = { toast: true, position: 'top-end', showConfirmButton: false, timer: 3500, timerProgressBar: true };
-        if (type === 'success') config.icon = 'success'; else if (type === 'error') config.icon = 'error'; else { config.icon = 'info'; config.timer = 5000; }
-        Swal.fire(Object.assign(config, { html: '<div class="text-left font-medium">' + escapeHtml(message) + '</div>' }));
-    });
+        if (type === 'credentials') {
+            // Shown only once, so keep it open until staff have copied it.
+            config = { icon: 'success', confirmButtonText: 'OK', confirmButtonColor: '#027DC3', allowOutsideClick: false };
+        } else if (type === 'success') config.icon = 'success'; else if (type === 'error') config.icon = 'error'; else { config.icon = 'info'; config.timer = 5000; }
+        Swal.fire(Object.assign(config, { html: '<div class="text-left font-medium">' + escapeHtml(message) + '</div>' })).then(showNextFlash);
+    }
+    showNextFlash();
 
     /* =====================================================================
      * Confirm dialogs (forms with data-confirm)

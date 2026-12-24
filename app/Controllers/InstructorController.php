@@ -157,7 +157,7 @@ class InstructorController extends Controller
                     "Username: $username" . PHP_EOL . "Temporary password: $tempPassword" . PHP_EOL . 'Please change it on first login.'
                 );
 
-                flash('success', 'Instructor added. Temporary login — username: ' . $username . ' | password: ' . $tempPassword . ' (must be changed on first login)');
+                flash('credentials', 'Instructor added. Temporary login — username: ' . $username . ' | password: ' . $tempPassword . ' (must be changed on first login)');
             }
             return $id;
         });
