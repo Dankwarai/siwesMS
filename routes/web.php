@@ -203,7 +203,22 @@ $router->get('audit-logs', [App\Controllers\AuditController::class, 'index'], [[
 $router->get('certificates', [App\Controllers\CertificateController::class, 'index'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['certificates.view']]]);
 $router->get('certificates/issue', [App\Controllers\CertificateController::class, 'issueForm'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['certificates.issue']]]);
 $router->post('certificates', [App\Controllers\CertificateController::class, 'issue'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['certificates.issue']]]);
+$router->get('my-certificates/{id}', [App\Controllers\CertificateController::class, 'personal'], [AuthMiddleware::class]);
 $router->get('certificates/{id}/pdf', [App\Controllers\CertificateController::class, 'pdf'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['certificates.view']]]);
+
+/* =====================================================================
+ * CERTIFICATE TEMPLATES (PNG-based)
+ * ===================================================================== */
+$router->get('certificates/template', [App\Controllers\CertificateTemplateController::class, 'index'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['certificates.template.manage']]]);
+$router->get('certificates/template/image/{id}', [App\Controllers\CertificateTemplateController::class, 'serveImage'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['certificates.template.manage']]]);
+$router->post('certificates/template/upload', [App\Controllers\CertificateTemplateController::class, 'upload'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['certificates.template.manage']]]);
+$router->post('certificates/template/replace', [App\Controllers\CertificateTemplateController::class, 'replace'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['certificates.template.manage']]]);
+$router->post('certificates/template/delete/{id}', [App\Controllers\CertificateTemplateController::class, 'delete'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['certificates.template.manage']]]);
+$router->post('certificates/template/update-fields', [App\Controllers\CertificateTemplateController::class, 'updateFields'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['certificates.template.manage']]]);
+$router->get('certificates/template/preview', [App\Controllers\CertificateTemplateController::class, 'preview'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['certificates.generate']]]);
+$router->post('certificates/template/preview-render', [App\Controllers\CertificateTemplateController::class, 'previewRender'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['certificates.generate']]]);
+$router->post('certificates/template/generate', [App\Controllers\CertificateTemplateController::class, 'generate'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['certificates.generate']]]);
+$router->post('certificates/template/bulk-generate', [App\Controllers\CertificateTemplateController::class, 'bulkGenerate'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['certificates.generate']]]);
 
 /* =====================================================================
  * BACKUP

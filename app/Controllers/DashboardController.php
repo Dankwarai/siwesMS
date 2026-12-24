@@ -335,6 +335,7 @@ class DashboardController extends Controller
             'documents'        => $documents,
             'notifications'    => $notifications,
             'subjectProgress'  => $subjectProgress,
+            'certificate' => Database::fetch('SELECT id, certificate_number FROM certificates WHERE student_id=? ORDER BY id DESC LIMIT 1', [$sid]),
         ]);
     }
 

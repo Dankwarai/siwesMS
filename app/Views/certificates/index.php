@@ -5,9 +5,14 @@
             <h1 class="text-2xl font-extrabold tracking-tight text-navy">Certificates</h1>
             <p class="text-sm text-slate-500">Issued completion certificates.</p>
         </div>
+        <div class="flex flex-wrap gap-2">
+        <?php if (can('certificates.generate')) { ?>
+        <a href="<?= e(url('certificates/template/preview')) ?>" class="btn btn-secondary">Preview &amp; export</a>
+        <?php } ?>
         <?php if (can('certificates.issue')) { ?>
         <a href="<?= e(url('certificates/issue')) ?>" class="btn btn-primary"><i class="fa-solid fa-award"></i> Issue Certificate</a>
         <?php } ?>
+        </div>
     </div>
 
     <div class="card p-0">
@@ -25,7 +30,8 @@
                     <td class="text-slate-600"><?= e($c['course'] ?? '—') ?></td>
                     <td class="text-slate-600"><?= e(fmt_date($c['issue_date'])) ?></td>
                     <td class="text-right">
-                        <a href="<?= e(url('certificates/' . $c['id'] . '/pdf')) ?>" target="_blank" class="btn btn-secondary btn-sm"><i class="fa-solid fa-file-pdf"></i> PDF</a>
+                        <a href="<?= e(url('certificates/' . $c['id'] . '/pdf')) ?>"  class="btn btn-secondary btn-sm"><i class="fa-solid fa-file-pdf"></i> PDF</a>
+                        <a href="<?= e(url('certificates/' . $c['id'] . '/pdf?format=png')) ?>" class="btn btn-secondary btn-sm">PNG</a>
                     </td>
                 </tr>
                 <?php } ?>

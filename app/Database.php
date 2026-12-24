@@ -47,6 +47,12 @@ final class Database
         return self::query($sql, $params)->fetchAll();
     }
 
+    public static function execute(string $sql, array $params = []): bool
+    {
+        self::query($sql, $params);
+        return true;
+    }
+
     public static function scalar(string $sql, array $params = []): mixed
     {
         return self::query($sql, $params)->fetchColumn();

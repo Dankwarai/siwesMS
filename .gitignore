@@ -28,3 +28,13 @@ Thumbs.db
 
 # Logs & temp
 *.log
+
+# Local application and browser test output
+/storage/sessions/
+/storage/certificates/*
+!/storage/certificates/templates/
+/storage/certificates/templates/*
+!/storage/certificates/templates/default.png
+/test-results/
+/playwright-report/
+/tests/e2e/report/

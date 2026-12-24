@@ -1,0 +1,22 @@
+.skeleton {
+    display:block;
+    border-radius: .65rem;
+    background: linear-gradient(105deg,#e2eaf2 25%,#f6f9fc 45%,#e2eaf2 65%);
+    background-size: 250% 100%;
+    animation: skeleton-sweep 1.45s ease-in-out infinite;
+}
+@keyframes skeleton-sweep { from {background-position:100% 0} to {background-position:-60% 0} }
+@media (prefers-reduced-motion: reduce) { .skeleton {animation:none} }
+#pageSkeleton {display:none}
+main.is-loading > :not(#pageSkeleton) {display:none}
+main.is-loading #pageSkeleton {display:grid; gap:1.5rem}
+#pageSkeleton .summary-stubs {display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:1rem}
+#pageSkeleton .summary-stubs span {height:7rem}
+#pageSkeleton .row-stubs {display:grid;gap:1.5rem;background:white;padding:1.5rem;border-radius:1rem}
+#pageSkeleton .row-stubs span {height:1rem}
+.certificate-placeholder {position:absolute;inset:0;background:white;padding:8%;display:flex;align-items:center;flex-direction:column;gap:7%;z-index:10}
+.certificate-placeholder span {width:90%;height:5%}
+.certificate-placeholder span:first-child {width:62%;height:11%}
+.certificate-placeholder span:nth-child(2) {width:38%;height:6%;margin-bottom:6%}
+.certificate-placeholder span:last-child {width:25%;margin-top:auto}
+.certificate-placeholder[hidden],#imgContainer.ready .certificate-placeholder {display:none}

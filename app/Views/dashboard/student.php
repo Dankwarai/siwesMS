@@ -19,6 +19,13 @@ $badgeCls = static fn (float $p): string => $p >= 70 ? 'bg-green-100 text-green-
         <a href="<?= e(url('profile')) ?>" class="btn btn-secondary"><i class="fa-solid fa-user"></i> View Profile</a>
     </div>
 
+    <?php if (!empty($certificate)) { ?>
+    <div class="card p-5 flex flex-wrap items-center justify-between gap-4">
+        <div><h2 class="font-bold text-navy">Your SIWES certificate</h2>
+            <p class="text-sm text-slate-500"><?= e($certificate['certificate_number']) ?></p></div>
+        <a class="btn btn-primary" href="<?= e(url('my-certificates/' . $certificate['id'])) ?>"><i class="fa-solid fa-download"></i> Download PDF</a>
+    </div>
+    <?php } ?>
     <?php if (!$student) { ?>
     <div class="card">
         <div class="empty-state">

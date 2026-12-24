@@ -21,11 +21,13 @@ function nav_active(string $needle, string $currentPath): string
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= e(($pageTitle ?? 'Dashboard') . ' | ' . $appName) ?></title>
-<link rel="icon" type="image/jpeg" href="<?= e(BASE_URL . '/assets/images/logo.jpg') ?>">
+<link rel="icon" type="image/jpeg" href="<?= e(asset_setting('app.logo', BASE_URL . '/assets/images/logo.jpg')) ?>">
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 <script src="<?= e(BASE_URL) ?>/assets/vendor/chart/chart.umd.min.js"></script>
 <link rel="stylesheet" href="<?= e(BASE_URL) ?>/assets/vendor/fontawesome/all.min.css">
 <link rel="stylesheet" href="<?= e(BASE_URL) ?>/assets/css/tailwind.css">
+<link rel="stylesheet" href="<?= e(BASE_URL) ?>/assets/css/loading.css">
+<script defer src="<?= e(BASE_URL) ?>/assets/js/loading.js"></script>
 <style>
     html { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -143,6 +145,11 @@ function nav_active(string $needle, string $currentPath): string
             <?php if (can('certificates.view')) { ?>
             <a href="<?= e(url('certificates')) ?>" class="nav-link <?= nav_active('/certificates', $currentPath) ?>">
                 <i class="fa-solid fa-award w-5 text-center"></i> Certificates
+            </a>
+            <?php } ?>
+            <?php if (can('certificates.template.manage')) { ?>
+            <a href="<?= e(url('certificates/template')) ?>" class="nav-link <?= nav_active('/certificates/template', $currentPath) ?>">
+                <i class="fa-solid fa-image w-5 text-center"></i> Certificate Template
             </a>
             <?php } ?>
             <?php if (can('notifications.view')) { ?>
@@ -295,6 +302,11 @@ function nav_active(string $needle, string $currentPath): string
 
         <!-- Main content -->
         <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            <div id="pageSkeleton" role="status" aria-label="Loading page">
+                <span class="skeleton" style="width:35%;height:2rem"></span>
+                <div class="summary-stubs"><?php for ($i=0; $i<3; $i++) { ?><span class="skeleton"></span><?php } ?></div>
+                <div class="row-stubs"><?php for ($i=0; $i<7; $i++) { ?><span class="skeleton"></span><?php } ?></div>
+            </div>
             <?= $content ?>
         </main>
 

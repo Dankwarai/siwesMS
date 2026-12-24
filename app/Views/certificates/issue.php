@@ -15,13 +15,13 @@
                 <select name="student_id" required class="input">
                     <option value="">— Select student —</option>
                     <?php foreach ($students as $st) { ?>
-                    <option value="<?= (int) $st['id'] ?>"><?= e($st['student_id'] . ' — ' . $st['first_name'] . ' ' . $st['last_name'] . ($st['training_status'] === 'completed' ? ' ✓' : '')) ?></option>
+                    <option value="<?= (int) $st['id'] ?>" <?= $st['blocked'] ? 'disabled' : ((int)($_GET['student_id'] ?? 0) === (int)$st['id'] ? 'selected' : '') ?>><?= e($st['student_id'] . ' — ' . $st['first_name'] . ' ' . $st['last_name'] . ($st['blocked'] ? ' — ' . $st['blocked'] : '')) ?></option>
                     <?php } ?>
                 </select></div>
             <div><label class="label">Issue Date</label>
-                <input type="date" name="issue_date" value="<?= e(date('Y-m-d')) ?>" class="input"></div>
+                <input type="date" required max="<?= date('Y-m-d') ?>" name="issue_date" value="<?= e(date('Y-m-d')) ?>" class="input"></div>
         </div>
-        <div class="rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-700"><i class="fa-solid fa-circle-info mr-1"></i>Only students without an existing certificate can be selected. The certificate number is generated automatically.</div>
+        <div class="rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-700"><i class="fa-solid fa-circle-info mr-1"></i>Only completed placements with valid dates are eligible. Review attendance, assessment results and supervisor sign-off before issuing. Issued files are saved permanently.</div>
         <div class="flex items-center justify-end gap-3">
             <a href="<?= e(url('certificates')) ?>" class="btn btn-secondary">Cancel</a>
             <button type="submit" class="btn btn-primary"><i class="fa-solid fa-award"></i> Issue Certificate</button>
