@@ -24,6 +24,9 @@ $tagline = Setting::get('app.tagline', 'SIWES Training Management System');
             <?php if (isset($_GET['resent'])): ?>
             <h1 class="text-3xl font-extrabold text-navy mb-3">Check Your Email</h1>
             <p class="text-slate-600 mb-8">If an unverified application uses that email, a new link is on its way. Wait a minute before asking for another.</p>
+            <?php elseif (($_GET['email'] ?? '') === 'failed'): ?>
+            <h1 class="text-3xl font-extrabold text-navy mb-3">Application Saved</h1>
+            <p class="rounded-xl bg-amber-50 p-4 text-amber-800 mb-8">We saved your application, but could not send the verification email. Please do not register again. Ask for a new link below in a few minutes, or contact our office.</p>
             <?php else: ?>
             <h1 class="text-3xl font-extrabold text-navy mb-3">Application Submitted!</h1>
             <p class="text-slate-600 mb-8">Thank you for registering for the SIWES program. We've sent a verification email to your inbox.</p>

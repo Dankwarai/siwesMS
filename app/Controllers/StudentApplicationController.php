@@ -54,7 +54,6 @@ class StudentApplicationController extends Controller
         // Honeypot check
         if (!empty($_POST['website'])) {
             // Bot detected - silently succeed but don't save
-            flash('success', 'Application submitted successfully! Please check your email to verify.');
             redirect('register/thanks');
         }
 
@@ -67,16 +66,10 @@ class StudentApplicationController extends Controller
             back('register');
         }
 
-        // Send verification email
-        if (!empty($data['email'])) {
-            $app = StudentApplication::find($appId);
-            if ($app) {
-                $this->sendVerificationEmail($app);
-            }
-        }
+        $app = StudentApplication::find($appId);
+        $sent = $app && $this->sendVerificationEmail($app);
 
-        flash('success', 'Application submitted successfully! Please check your email to verify your address.');
-        redirect('register/thanks');
+        redirect('register/thanks' . ($sent ? '' : '?email=failed'));
     }
 
     /**
@@ -342,7 +335,7 @@ class StudentApplicationController extends Controller
     /**
      * Send verification email to student.
      */
-    private function sendVerificationEmail(array $app): void
+    private function sendVerificationEmail(array $app): bool
     {
         $verifyUrl = BASE_URL . '/register/verify/' . $app['verification_token'];
         $appName = (string) Setting::get('app.name', 'S&I IT Partners');
@@ -351,7 +344,7 @@ class StudentApplicationController extends Controller
         require VIEW_PATH . '/emails/application_submitted.php';
         $html = ob_get_clean();
 
-        Mailer::send(
+        return Mailer::send(
             $app['email'],
             'Verify your email for ' . $appName . ' SIWES Registration',
             $html,

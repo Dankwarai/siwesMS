@@ -14,6 +14,12 @@ use App\Models\Setting;
  */
 class Mailer
 {
+    /** Seconds to wait for the mail server, because someone is waiting for the page. */
+    private const TIMEOUT = 10;
+
+    /** Set when the server cannot be used, so later emails in this request do not wait too. */
+    private static bool $unreachable = false;
+
     private static function getConfig(): array
     {
         // Priority: DB settings > ENV > defaults
@@ -48,6 +54,10 @@ class Mailer
             return true;
         }
 
+        if (self::$unreachable) {
+            return false;
+        }
+
         $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
         try {
             $mail->isSMTP();
@@ -57,6 +67,8 @@ class Mailer
             $mail->Password   = $config['password'];
             $mail->SMTPSecure = $config['encryption'];
             $mail->Port       = $config['port'];
+            $mail->Timeout    = self::TIMEOUT;
+            $mail->getSMTPInstance()->Timelimit = self::TIMEOUT;
 
             $fromEmail = $config['from'] ?: $config['username'] ?: 'no-reply@siitpartners.local';
             $mail->setFrom($fromEmail, $config['from_name']);
@@ -68,6 +80,11 @@ class Mailer
                 $mail->AltBody = $bodyText;
             }
             $mail->CharSet = 'UTF-8';
+
+            self::$unreachable = true;
+            $mail->smtpConnect();
+            self::$unreachable = false;
+
             return $mail->send();
         } catch (\Throwable $e) {
             error_log('[SIWESMS][Mailer] ' . $e->getMessage());

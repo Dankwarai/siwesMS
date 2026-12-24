@@ -188,6 +188,24 @@ test('registration form is empty again after a successful application', async ({
   for (const name of Object.keys(values)) await expect(page.locator(`#${name}`)).toHaveValue('');
 });
 
+test('applicant is told at once when the verification email cannot be sent', async ({ browser }) => {
+  const admin = await as(browser, 'admin');
+  const mail = fields => post(admin, '/settings?group=email', Object.fromEntries(Object.entries(fields).map(([k, v]) => [`setting[email.${k}]`, v])));
+  await mail({ driver: 'smtp', host: '127.0.0.1', port: '9' }); // nothing listens here
+  try {
+    const page = await (await browser.newContext()).newPage();
+    await page.goto('/register');
+    for (const [name, value] of Object.entries({
+      first_name: 'Musa', last_name: 'Bala', email: `nomail${run}@example.test`, phone: '08012345678', institution: 'Poly',
+      course: 'CS', matric_no: `NM/${run}`, siwes_start_date: '2026-01-01', siwes_end_date: '2026-03-01',
+    })) await page.fill(`#${name}`, value);
+    await page.locator('form[action$="/register"] button[type=submit]').click();
+    await expect(page.locator('body')).toContainText('could not send the verification email');
+  } finally {
+    await mail({ driver: 'log', host: 'smtp.gmail.com', port: '587' });
+  }
+});
+
 test('Excel files with a marker import, and names are never formulas', async ({ browser }) => {
   const admin = await as(browser, 'admin');
   await admin.goto('/students/import');
