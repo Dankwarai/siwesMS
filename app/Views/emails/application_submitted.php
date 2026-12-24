@@ -21,7 +21,7 @@ $verifyUrl = $verifyUrl ?? '#';
         </tr>
         <tr>
             <td style="padding:32px 24px;">
-                <p style="color:#1e293b;margin:0 0 16px;font-size:16px;">Hello <strong><?= e($firstName . ' ' . $lastName) ?></strong>,</p>
+                <p style="color:#1e293b;margin:0 0 16px;font-size:16px;">Hello <strong><?= e($app['first_name'] . ' ' . $app['last_name']) ?></strong>,</p>
                 <p style="color:#475569;margin:0 0 24px;font-size:15px;line-height:1.6;">Thank you for registering for the SIWES program. Please verify your email address to complete your application.</p>
 
                 <div style="text-align:center;margin:32px 0;">
