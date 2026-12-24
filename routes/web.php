@@ -186,6 +186,30 @@ $router->post('notifications/read/{id}', [App\Controllers\NotificationController
 $router->post('notifications/read-all', [App\Controllers\NotificationController::class, 'readAll'], [AuthMiddleware::class]);
 
 /* =====================================================================
+ * CHAT / MESSAGING
+ * ===================================================================== */
+$router->get('chat', [App\Controllers\ChatController::class, 'index'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->get('chat/list', [App\Controllers\ChatController::class, 'list'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->get('chat/messages/{id}', [App\Controllers\ChatController::class, 'messages'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->post('chat/send/{id}', [App\Controllers\ChatController::class, 'send'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->post('chat/start-direct', [App\Controllers\ChatController::class, 'startDirect'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->post('chat/create-group', [App\Controllers\ChatController::class, 'createGroup'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->post('chat/add-participant/{id}', [App\Controllers\ChatController::class, 'addParticipant'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->post('chat/remove-participant/{id}', [App\Controllers\ChatController::class, 'removeParticipant'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->post('chat/leave/{id}', [App\Controllers\ChatController::class, 'leave'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->post('chat/mark-read/{id}', [App\Controllers\ChatController::class, 'markRead'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->post('chat/edit/{id}', [App\Controllers\ChatController::class, 'edit'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->post('chat/delete/{id}', [App\Controllers\ChatController::class, 'delete'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->post('chat/react/{id}', [App\Controllers\ChatController::class, 'react'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->post('chat/unreact/{id}', [App\Controllers\ChatController::class, 'unreact'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->post('chat/typing/{id}', [App\Controllers\ChatController::class, 'typing'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->post('chat/stop-typing/{id}', [App\Controllers\ChatController::class, 'stopTyping'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->get('chat/typing/{id}', [App\Controllers\ChatController::class, 'typingUsers'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->get('chat/search', [App\Controllers\ChatController::class, 'search'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->get('chat/search-users', [App\Controllers\ChatController::class, 'searchUsers'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+$router->post('chat/settings/{id}', [App\Controllers\ChatController::class, 'updateSettings'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['chat.view']]]);
+
+/* =====================================================================
  * SETTINGS
  * ===================================================================== */
 $router->get('settings', [App\Controllers\SettingController::class, 'index'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['settings.view']]]);

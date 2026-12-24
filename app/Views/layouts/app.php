@@ -133,6 +133,18 @@ function nav_active(string $needle, string $currentPath): string
             <?php } ?>
             <?php } ?>
 
+            <?php if (can('chat.view')) { ?>
+            <p class="nav-group-label">Communication</p>
+            <a href="<?= e(url('chat')) ?>" class="nav-link <?= nav_active('/chat', $currentPath) ?>">
+                <i class="fa-solid fa-message w-5 text-center"></i> Messages
+                <?php
+                $chatUnread = \App\Models\Conversation::getTotalUnreadCount((int) ($user['id'] ?? 0));
+                if ($chatUnread > 0) { ?>
+                <span class="ml-auto inline-flex items-center justify-center px-2 py-0.5 text-[10px] font-bold text-white bg-brand rounded-full"><?= e((string)$chatUnread) ?></span>
+                <?php } ?>
+            </a>
+            <?php } ?>
+
             <?php if (can('reports.view')) { ?>
             <p class="nav-group-label">Reporting</p>
             <a href="<?= e(url('reports')) ?>" class="nav-link <?= nav_active('/reports', $currentPath) ?>">
@@ -334,8 +346,90 @@ function nav_active(string $needle, string $currentPath): string
 </div>
 <?php } ?>
 
+<?php if (can('chat.view') && isset($_SESSION['user'])): ?>
+<?php
+$chatUnread = \App\Models\Conversation::getTotalUnreadCount((int) $_SESSION['user']['id']);
+?>
+<!-- Floating Chat Widget -->
+<div id="chat-widget" class="fixed bottom-6 right-6 z-50" data-user-id="<?= (int) $_SESSION['user']['id'] ?>">
+    <!-- Chat Toggle Button -->
+    <button type="button" id="chat-widget-toggle"
+            class="w-14 h-14 rounded-full bg-brand text-white shadow-xl flex items-center justify-center
+                   hover:bg-brand-600 hover:scale-105 transition-all duration-200
+                   focus:outline-none focus:ring-4 focus:ring-brand/30"
+            aria-label="Messages" aria-expanded="false">
+        <i class="fa-solid fa-comments text-xl"></i>
+        <span id="chat-widget-badge"
+              class="absolute -top-1 -right-1 w-5 h-5 min-w-[20px] flex items-center justify-center
+                     bg-red-500 text-white text-[10px] font-bold rounded-full border-2 border-white <?= $chatUnread > 0 ? '' : 'hidden' ?>">
+            <?= $chatUnread > 99 ? '99+' : $chatUnread ?>
+        </span>
+    </button>
+
+    <!-- Chat Panel (Compact) -->
+    <div id="chat-widget-panel"
+         class="absolute bottom-16 right-0 w-96 lg:w-[420px] max-h-[500px] bg-white rounded-2xl shadow-2xl
+                ring-1 ring-slate-200 overflow-hidden hidden flex flex-col
+                transform transition-all duration-200 opacity-0 scale-95 origin-bottom-right">
+        <!-- Panel Header -->
+        <div class="flex items-center justify-between p-3 border-b border-slate-100 bg-slate-50 sticky top-0 z-10 rounded-t-2xl">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center">
+                    <i class="fa-solid fa-comments text-brand text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-navy">Messages</h3>
+                    <p id="chat-widget-unread-text" class="text-xs text-slate-500 hidden">No unread messages</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1">
+                <button type="button" id="chat-widget-minimize"
+                        class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-navy transition"
+                        aria-label="Minimize" title="Minimize">
+                    <i class="fa-solid fa-chevron-down"></i>
+                </button>
+                <button type="button" id="chat-widget-close"
+                        class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-navy transition"
+                        aria-label="Close" title="Close">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Search -->
+        <div class="p-3 border-b border-slate-100 bg-white">
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input type="search" id="chat-widget-search" placeholder="Search conversations..."
+                       class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 focus:bg-white">
+            </div>
+        </div>
+
+        <!-- Conversation List -->
+        <div id="chat-widget-conversations"
+             class="flex-1 overflow-y-auto divide-y divide-slate-100 bg-white">
+            <div class="p-4 text-center text-slate-500">
+                <div class="flex items-center justify-center py-4">
+                    <i class="fa-solid fa-spinner fa-spin text-brand text-2xl"></i>
+                </div>
+                <p class="text-sm">Loading conversations...</p>
+            </div>
+        </div>
+
+        <!-- Panel Footer -->
+        <div class="p-3 border-t border-slate-100 bg-slate-50 rounded-b-2xl">
+            <a href="<?= e(url('chat')) ?>" class="btn btn-primary w-full justify-center" id="chat-widget-view-all">
+                <i class="fa-solid fa-expand mr-2"></i> View All Messages
+            </a>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <script>window.SIWESMS = Object.assign(window.SIWESMS || {}, { baseUrl: <?= json_encode(BASE_URL) ?>, csrfToken: <?= json_encode(csrf_token()) ?> });</script>
 <script src="<?= e(BASE_URL) ?>/assets/vendor/sweetalert2/sweetalert2.min.js"></script>
 <script src="<?= e(BASE_URL) ?>/assets/js/app.js"></script>
+<script src="<?= e(BASE_URL) ?>/assets/js/chat.js"></script>
+<script src="<?= e(BASE_URL) ?>/assets/js/chat-widget.js"></script>
 </body>
 </html>
