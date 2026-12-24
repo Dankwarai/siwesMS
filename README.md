@@ -60,7 +60,7 @@ The document root is `public/`. Do **not** point your web server at the project 
 Local development:
 
 ```bash
-php -S localhost:8000 -t public
+php -S localhost:8000 -t public router.php
 # open http://localhost:8000
 ```
 

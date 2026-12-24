@@ -169,7 +169,7 @@ $instructors = \App\Database::fetchAll('SELECT id, full_name FROM instructors WH
                     <h2 class="text-lg font-bold text-navy mb-4 flex items-center gap-2">
                         <i class="fa-solid fa-camera text-brand"></i> Passport Photo
                     </h2>
-                    <img src="<?= e(BASE_URL . '/uploads/' . $app['photo']) ?>" alt="Applicant photo" class="w-32 h-32 rounded-xl object-cover border border-slate-200">
+                    <img src="<?= e(\App\Services\UploadService::url($app['photo'])) ?>" alt="Applicant photo" class="w-32 h-32 rounded-xl object-cover border border-slate-200">
                 </div>
             <?php endif; ?>
         </div>

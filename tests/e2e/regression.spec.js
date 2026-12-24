@@ -119,3 +119,34 @@ test('managers and instructors only see their own students', async ({ page, brow
   // Admins are not limited.
   for (const path of ['/students', ...reports]) expect(await seen(page.request, path), path).toContain(other);
 });
+
+test('uploaded files open only for the student, their staff and admins', async ({ page, browser, playwright, baseURL }) => {
+  const signIn = async (user, password) => {
+    const staff = await (await browser.newContext()).newPage();
+    await login(staff, user, password);
+    return staff.request;
+  };
+  await login(page, 'admin', 'Admin@2026');
+  const upload = async id => {
+    await page.goto(`/students/${id}`);
+    const csrf_token = await page.locator('meta[name=csrf-token]').getAttribute('content');
+    await page.request.post(`/students/${id}/documents/upload`, { multipart: {
+      csrf_token, doc_name: `Private ${id}`, document: { name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from(`Private note ${id}`) },
+    } });
+    await page.goto(`/students/${id}`);
+    return page.locator('a[href*="/uploads/"]', { hasText: `Private ${id}` }).first().getAttribute('href');
+  };
+  const own = await upload(1);
+  const other = await upload(2);
+  expect(await (await page.request.get(other)).text()).toBe('Private note 2');
+
+  // Student 1 belongs to manager 1. Student 2 belongs to someone else.
+  for (const request of [await signIn('manager1', 'Manager@2026'), await signIn('student1', 'Student@2026')]) {
+    expect(await (await request.get(own)).text()).toBe('Private note 1');
+    expect((await request.get(other)).status()).toBe(403);
+  }
+  const visitor = await playwright.request.newContext({ baseURL });
+  const response = await visitor.get(own, { maxRedirects: 0 });
+  expect(response.status()).toBe(302);
+  expect(await response.text()).not.toContain('Private note');
+});

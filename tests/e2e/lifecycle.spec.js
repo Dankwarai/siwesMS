@@ -17,6 +17,7 @@ const person = (key, first) => ({
   phone: '08012345678', institution: 'Test Polytechnic', course: 'Computer Science',
   matric_no: `LC/${key}/${run}`, siwes_start_date: day(-90), siwes_end_date: day(-1),
 });
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const graduate = person('grad', 'Grace');
 const unverified = person('unv', 'Uma');
 const refused = person('ref', 'Remi');
@@ -46,6 +47,7 @@ async function register(browser, data) {
   const page = await context.newPage();
   await page.goto('/register');
   for (const [name, value] of Object.entries(data)) await page.fill(`#${name}`, value);
+  if (await page.locator('[name=photo]').count()) await page.setInputFiles('[name=photo]', { name: 'me.png', mimeType: 'image/png', buffer: png });
   await page.locator('form[action$="/register"] button[type="submit"]').click();
   await page.waitForURL('**/register/thanks');
   return page;
@@ -72,6 +74,7 @@ let admin;
 let manager;
 let student;
 let studentId;
+let photoUrl;
 
 test.beforeAll(async ({ browser }) => {
   admin = await signIn(browser, 'admin');
@@ -104,6 +107,10 @@ test('admin approves from the application page', async () => {
   const id = await applicationId(admin, graduate);
   expect((await post(manager, `/admin/applications/${id}/approve`, { batch_id: '1', manager_id: '1' })).status()).toBe(403);
   await admin.goto(`/admin/applications/${id}`);
+  const photo = admin.getByAltText('Applicant photo');
+  await expect.poll(() => photo.evaluate(img => img.naturalWidth)).toBe(1);
+  photoUrl = await photo.getAttribute('src');
+  expect((await manager.request.get(photoUrl)).status()).toBe(403);
   await admin.getByRole('button', { name: /approve/i }).first().click();
   await admin.selectOption('#approve_batch_id', '1');
   await admin.selectOption('#approve_manager_id', '1');
@@ -123,6 +130,8 @@ test('student signs in with the emailed credentials', async ({ browser }) => {
   student = await signIn(browser, username, await mailTo(graduate.email, /Initial Password: (\S+)/));
   await student.goto('/dashboard');
   await expect(student.locator('body')).toContainText(graduate.last_name);
+  expect((await student.request.get(photoUrl)).status()).toBe(200);
+  expect((await manager.request.get(photoUrl)).status()).toBe(200);
 });
 
 test('manager records attendance, progress and an assessment score', async () => {

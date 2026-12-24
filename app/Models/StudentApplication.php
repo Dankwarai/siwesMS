@@ -491,9 +491,7 @@ class StudentApplication extends BaseModel
 
         $deleted = 0;
         foreach ($apps as $app) {
-            if ($app['photo'] && file_exists(UPLOAD_PATH . '/' . $app['photo'])) {
-                @unlink(UPLOAD_PATH . '/' . $app['photo']);
-            }
+            \App\Services\UploadService::delete($app['photo']);
             Database::delete(self::$table, 'id = ?', [$app['id']]);
             Database::insert('application_cleanup_log', [
                 'application_id' => $app['id'],
