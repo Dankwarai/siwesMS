@@ -8,6 +8,7 @@ use App\Controller;
 use App\Database;
 use App\Models\Attendance;
 use App\Models\Batch;
+use App\Models\Student;
 use App\Services\Validator;
 
 class AttendanceController extends Controller
@@ -23,10 +24,6 @@ class AttendanceController extends Controller
             'search'     => trim((string) ($_GET['search'] ?? '')),
             'page'       => (int) ($_GET['page'] ?? 1),
         ];
-        if ($isManager) {
-            $mgr = Database::fetch('SELECT id FROM managers WHERE user_id = ?', [auth_id()]);
-            $filters['manager_id'] = $mgr ? (int) $mgr['id'] : null;
-        }
 
         $pagination = Attendance::listForAdmin(20, $filters);
         $summary    = Attendance::dailySummary();
@@ -83,11 +80,6 @@ class AttendanceController extends Controller
         }
 
         $students = $this->batchStudents($batchId);
-
-        if (has_role('manager') && !is_admin()) {
-            $scoped = array_filter($students, fn($st) => $this->studentInScope((int) $st['id']));
-            $students = array_values($scoped);
-        }
 
         $recorded = 0;
         $skipped = 0;
@@ -155,6 +147,9 @@ class AttendanceController extends Controller
         );
         if (!$row) {
             abort(404, 'Attendance record not found.');
+        }
+        if (!$this->studentInScope((int) $row['student_id'])) {
+            abort(403, 'You can only edit attendance for students assigned to you.');
         }
         $this->view('attendance/edit', [
             'pageTitle' => 'Edit Attendance',
@@ -226,7 +221,7 @@ class AttendanceController extends Controller
     {
         return Database::fetchAll(
             'SELECT st.id, st.student_id, st.first_name, st.last_name
-             FROM students st WHERE st.batch_id = ? AND st.deleted_at IS NULL ORDER BY st.first_name',
+             FROM students st WHERE st.batch_id = ? AND st.deleted_at IS NULL AND ' . Student::scopeSql() . ' ORDER BY st.first_name',
             [$batchId]
         );
     }

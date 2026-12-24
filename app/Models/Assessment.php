@@ -36,7 +36,8 @@ class Assessment extends BaseModel
 
         $rows = Database::fetchAll(
             'SELECT a.*, s.name subject_name,
-                    (SELECT COUNT(*) FROM assessment_results r WHERE r.assessment_id = a.id) result_count
+                    (SELECT COUNT(*) FROM assessment_results r JOIN students st ON st.id = r.student_id
+                      WHERE r.assessment_id = a.id AND ' . Student::scopeSql() . ') result_count
              FROM assessments a JOIN subjects s ON s.id = a.subject_id
              WHERE ' . implode(' AND ', $where) . '
              ORDER BY a.id DESC LIMIT ' . (int) $perPage . ' OFFSET ' . (int) (($page - 1) * $perPage),
@@ -58,7 +59,7 @@ class Assessment extends BaseModel
         return Database::fetchAll(
             'SELECT ar.*, st.first_name, st.last_name, st.id AS student_pk, st.student_id FROM assessment_results ar
              JOIN students st ON st.id = ar.student_id
-             WHERE ar.assessment_id = ? ORDER BY ar.score DESC',
+             WHERE ar.assessment_id = ? AND ' . Student::scopeSql() . ' ORDER BY ar.score DESC',
             [$assessmentId]
         );
     }

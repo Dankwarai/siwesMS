@@ -235,7 +235,7 @@ class AssessmentController extends Controller
 
     private function studentOptions(): array
     {
-        if (has_role('manager') && !is_admin()) {
+        if ((has_role('manager') || has_role('instructor')) && !is_admin()) {
             return Database::fetchAll(
                 'SELECT st.id, st.student_id, st.first_name, st.last_name FROM students st
                  WHERE st.deleted_at IS NULL

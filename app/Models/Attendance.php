@@ -26,7 +26,7 @@ class Attendance extends BaseModel
 
     public static function listForAdmin(int $perPage = 15, array $filters = []): array
     {
-        $where = ['1=1'];
+        $where = [Student::scopeSql()];
         $params = [];
 
         if (!empty($filters['status'])) {
@@ -50,10 +50,6 @@ class Attendance extends BaseModel
                     $params['s1'] = '%' . $filters['search'] . '%';
         $params['s2'] = '%' . $filters['search'] . '%';
         $params['s3'] = '%' . $filters['search'] . '%';
-        }
-        if (!empty($filters['manager_id'])) {
-            $where[] = 'a.manager_id = :mgr';
-            $params['mgr'] = $filters['manager_id'];
         }
 
         $count = (int) Database::scalar(
@@ -82,7 +78,8 @@ class Attendance extends BaseModel
     {
         $date = $date ?? date('Y-m-d');
         $rows = Database::fetchAll(
-            'SELECT status, COUNT(*) c FROM attendance WHERE attendance_date = ? GROUP BY status',
+            'SELECT a.status, COUNT(*) c FROM attendance a JOIN students st ON st.id = a.student_id
+             WHERE a.attendance_date = ? AND ' . Student::scopeSql() . ' GROUP BY a.status',
             [$date]
         );
         $out = ['present' => 0, 'absent' => 0, 'late' => 0, 'excused' => 0];

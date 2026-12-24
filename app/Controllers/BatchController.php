@@ -49,7 +49,7 @@ class BatchController extends Controller
         $students = Database::fetchAll(
             'SELECT st.*, m.full_name manager_name FROM students st
              LEFT JOIN managers m ON m.id = st.primary_manager_id
-             WHERE st.batch_id = ? AND st.deleted_at IS NULL',
+             WHERE st.batch_id = ? AND st.deleted_at IS NULL AND ' . \App\Models\Student::scopeSql(),
             [(int) $params['id']]
         );
         $timetable = Database::fetchAll(
@@ -133,8 +133,8 @@ class BatchController extends Controller
             'training_days' => implode(',', (array) ($_POST['training_days'] ?? [])),
             'start_time'    => $_POST['start_time'] ?: Setting::get('training.default_start_time', '09:00'),
             'end_time'      => $_POST['end_time'] ?: Setting::get('training.default_end_time', '13:00'),
-            'start_date'    => $_POST['start_date'] ?? null,
-            'end_date'      => $_POST['end_date'] ?? null,
+            'start_date'    => ($_POST['start_date'] ?? '') ?: null,
+            'end_date'      => ($_POST['end_date'] ?? '') ?: null,
             'weeks_count'   => (int) ($_POST['weeks_count'] ?? $trainingDuration),
             'max_students'  => (int) ($_POST['max_students'] ?? 20),
             'status'        => $_POST['status'] ?? 'active',

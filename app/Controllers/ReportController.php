@@ -25,7 +25,7 @@ class ReportController extends Controller
 
     private function studentsData(array $filters = []): array
     {
-        $where = ['st.deleted_at IS NULL'];
+        $where = ['st.deleted_at IS NULL', Student::scopeSql()];
         $params = [];
         if (!empty($filters['status'])) {
             $where[] = 'st.training_status = :status';
@@ -52,7 +52,7 @@ class ReportController extends Controller
 
     private function attendanceData(array $filters = []): array
     {
-        $where = ['1=1'];
+        $where = [Student::scopeSql()];
         $params = [];
         if (!empty($filters['batch_id'])) {
             $where[] = 'a.batch_id = :batch';
@@ -85,7 +85,7 @@ class ReportController extends Controller
              JOIN subjects s ON s.id = p.subject_id
              LEFT JOIN modules m ON m.id = p.module_id
              LEFT JOIN topics t ON t.id = p.topic_id
-             WHERE p.id IS NOT NULL ORDER BY st.id, p.progress_date DESC LIMIT 1500'
+             WHERE ' . Student::scopeSql() . ' ORDER BY st.id, p.progress_date DESC LIMIT 1500'
         );
     }
 
@@ -104,6 +104,7 @@ class ReportController extends Controller
              FROM assessments a
              JOIN subjects s ON s.id = a.subject_id
              LEFT JOIN assessment_results ar ON ar.assessment_id = a.id
+                  AND ar.student_id IN (SELECT st.id FROM students st WHERE ' . Student::scopeSql() . ')
              WHERE ' . implode(' AND ', $where) . '
              GROUP BY a.id ORDER BY a.id DESC LIMIT 500',
             $params
@@ -131,7 +132,7 @@ class ReportController extends Controller
                     st.training_status
              FROM students st
              LEFT JOIN progress p ON p.student_id = st.id
-             WHERE st.deleted_at IS NULL
+             WHERE st.deleted_at IS NULL AND ' . Student::scopeSql() . '
              GROUP BY st.id ORDER BY topics_done DESC LIMIT 500'
         );
     }
@@ -224,6 +225,9 @@ class ReportController extends Controller
             abort(404, 'Student not found.');
         }
         $sid = (int) $params['id'];
+        if (!$this->studentInScope($sid)) {
+            abort(403, 'You can only print reports for students assigned to you.');
+        }
         $this->view('reports/student_print', [
             'student'         => $student,
             'metrics'         => Student::durationMetrics($student),

@@ -20,6 +20,20 @@ class Student extends BaseModel
     }
 
     /**
+     * SQL condition limiting students to those assigned to the signed-in manager or
+     * instructor. Admins are not limited. Contains only integers, so it needs no parameters.
+     */
+    public static function scopeSql(string $alias = 'st'): string
+    {
+        if (is_admin() || !(has_role('manager') || has_role('instructor'))) {
+            return '1=1';
+        }
+        $user = (int) auth_id();
+        return "($alias.primary_manager_id IN (SELECT id FROM managers WHERE user_id = $user)"
+            . " OR $alias.secondary_instructor_id IN (SELECT id FROM instructors WHERE user_id = $user))";
+    }
+
+    /**
      * Detailed listing for admin with joined batch + manager.
      */
     public static function listForAdmin(int $perPage = 15, array $filters = []): array

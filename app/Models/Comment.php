@@ -12,7 +12,7 @@ class Comment extends BaseModel
 
     public static function listForAdmin(int $perPage = 15, array $filters = []): array
     {
-        $where = ['1=1'];
+        $where = [Student::scopeSql()];
         $params = [];
         if (!empty($filters['category'])) {
             $where[] = 'c.category = :cat';

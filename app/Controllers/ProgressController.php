@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Controller;
 use App\Database;
 use App\Models\Curriculum;
+use App\Models\Student;
 use App\Services\Validator;
 
 class ProgressController extends Controller
@@ -20,7 +21,7 @@ class ProgressController extends Controller
             'page'       => (int) ($_GET['page'] ?? 1),
         ];
 
-        $where = ['1 = 1'];
+        $where = [Student::scopeSql()];
         $params = [];
         if (!empty($filters['status'])) {
             $where[] = 'p.progress_status = :status';
@@ -35,11 +36,6 @@ class ProgressController extends Controller
             $params['s1'] = '%' . $filters['search'] . '%';
             $params['s2'] = $params['s1'];
             $params['s3'] = $params['s1'];
-        }
-        if ($this->isManagerOnly()) {
-            $mgrId = (int) (Database::scalar('SELECT id FROM managers WHERE user_id = ?', [auth_id()]) ?: 0);
-            $where[] = 'st.primary_manager_id = :mgr';
-            $params['mgr'] = $mgrId;
         }
 
         $count = (int) Database::scalar(
@@ -130,6 +126,9 @@ class ProgressController extends Controller
         $row = Database::fetch('SELECT * FROM progress WHERE id = ?', [(int) $params['id']]);
         if (!$row) {
             abort(404, 'Progress record not found.');
+        }
+        if (!$this->studentInScope((int) $row['student_id'])) {
+            abort(403, 'You can only edit progress for students assigned to you.');
         }
         $this->view('progress/form', [
             'pageTitle' => 'Edit Progress',
