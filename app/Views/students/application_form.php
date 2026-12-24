@@ -3,6 +3,7 @@ use App\Models\Setting;
 $appName = Setting::get('app.name', 'S&I IT Partners');
 $tagline = Setting::get('app.tagline', 'SIWES Training Management System');
 $old = $_SESSION['old_input'] ?? [];
+unset($_SESSION['old_input']); // refill once, so the details do not stay after a successful application
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -36,7 +37,7 @@ $old = $_SESSION['old_input'] ?? [];
             </div>
 
             <div class="bg-white rounded-2xl shadow-card ring-1 ring-slate-100 p-6 lg:p-8">
-                    <form method="POST" action="<?= e(url('register')) ?>" class="space-y-5" enctype="multipart/form-data" novalidate>
+                    <form method="POST" action="<?= e(url('register')) ?>" class="space-y-5" enctype="multipart/form-data" autocomplete="off" novalidate>
                         <?= csrf_field() ?>
 
                         <?php $flashes = take_flashes(); if ($flashes): ?>

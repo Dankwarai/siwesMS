@@ -167,6 +167,27 @@ test('bad input gets a message instead of an error page', async ({ browser }) =>
   expect(await apply({ email: 'admin@siitpartners.com' })).toContain('An account with this email already exists');
 });
 
+test('registration form is empty again after a successful application', async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  const values = {
+    first_name: 'Hadiza', last_name: 'Sule', email: `clear${run}@example.test`, phone: '08012345678', institution: 'Poly',
+    course: 'CS', matric_no: `CL/${run}`, siwes_start_date: '2026-01-01', siwes_end_date: '2026-03-01',
+  };
+  const submit = () => page.locator('form[action$="/register"] button[type=submit]').click();
+  await page.goto('/register');
+  for (const [name, value] of Object.entries(values)) await page.fill(`#${name}`, value);
+  await page.fill('#phone', '');
+  await submit();
+  await expect(page.locator('#first_name')).toHaveValue('Hadiza'); // kept so it can be corrected
+  await page.fill('#phone', values.phone);
+  await submit();
+  await expect(page).toHaveURL(/register\/thanks/);
+  await page.goBack(); // the browser must not put them back either
+  for (const name of Object.keys(values)) await expect(page.locator(`#${name}`)).toHaveValue('');
+  await page.goto('/register');
+  for (const name of Object.keys(values)) await expect(page.locator(`#${name}`)).toHaveValue('');
+});
+
 test('Excel files with a marker import, and names are never formulas', async ({ browser }) => {
   const admin = await as(browser, 'admin');
   await admin.goto('/students/import');
