@@ -4,12 +4,19 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "tailwindcss -i resources/css/input.css -o public/assets/css/tailwind.css --watch",
+    "build": "tailwindcss -i resources/css/input.css -o public/assets/css/tailwind.css --minify",
+    "test": "composer test",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "tailwindcss": "^3.4.10"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0"
   }
 }

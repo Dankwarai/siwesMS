@@ -22,6 +22,22 @@ $router->get('change-password', [App\Controllers\AuthController::class, 'changeP
 $router->post('change-password', [App\Controllers\AuthController::class, 'updatePassword'], [AuthMiddleware::class]);
 
 /* =====================================================================
+ * STUDENT APPLICATIONS (Self-Registration)
+ * ===================================================================== */
+$router->get('register', [App\Controllers\StudentApplicationController::class, 'showForm'], [GuestMiddleware::class]);
+$router->post('register', [App\Controllers\StudentApplicationController::class, 'submit'], [GuestMiddleware::class]);
+$router->get('register/thanks', [App\Controllers\StudentApplicationController::class, 'thanks'], [GuestMiddleware::class]);
+$router->get('register/verify/{token}', [App\Controllers\StudentApplicationController::class, 'verifyEmail'], [GuestMiddleware::class]);
+
+/* =====================================================================
+ * ADMIN: STUDENT APPLICATIONS
+ * ===================================================================== */
+$router->get('admin/applications', [App\Controllers\StudentApplicationController::class, 'index'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['students.applications.view']]]);
+$router->get('admin/applications/{id}', [App\Controllers\StudentApplicationController::class, 'show'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['students.applications.view']]]);
+$router->post('admin/applications/{id}/approve', [App\Controllers\StudentApplicationController::class, 'approve'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['students.applications.approve']]]);
+$router->post('admin/applications/{id}/reject', [App\Controllers\StudentApplicationController::class, 'reject'], [['class' => AuthMiddleware::class, 'method' => 'permission', 'args' => ['students.applications.reject']]]);
+
+/* =====================================================================
  * DASHBOARD
  * ===================================================================== */
 $router->get('dashboard', [App\Controllers\DashboardController::class, 'index'], [AuthMiddleware::class]);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Controller;
+use App\Models\Setting;
 
 class HomeController extends Controller
 {
@@ -13,6 +14,12 @@ class HomeController extends Controller
         if (isset($_SESSION['user'])) {
             redirect('dashboard');
         }
-        redirect('login');
+        $appName = Setting::get('app.name', 'S&I IT Partners');
+        $tagline = Setting::get('app.tagline', 'SIWES Training Management System');
+        $this->view('home', [
+            'pageTitle' => $appName,
+            'appName'   => $appName,
+            'tagline'   => $tagline,
+        ], null); // null layout = no sidebar/topbar
     }
 }

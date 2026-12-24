@@ -68,6 +68,9 @@ $permissions = [
     ['students.delete', 'Delete Students', 'Students'],
     ['students.assign', 'Assign Students to Managers', 'Students'],
     ['students.bulk_assign', 'Bulk Assign Students', 'Students'],
+    ['students.applications.view', 'View Student Applications', 'Students'],
+    ['students.applications.approve', 'Approve Student Applications', 'Students'],
+    ['students.applications.reject', 'Reject Student Applications', 'Students'],
     ['managers.view', 'View Managers', 'Managers'],
     ['managers.create', 'Create Managers', 'Managers'],
     ['managers.edit', 'Edit Managers', 'Managers'],
@@ -126,6 +129,9 @@ $permissions = [
     ['search.global', 'Global Search', 'Search'],
     ['profile.view', 'View Profile', 'Profile'],
     ['profile.edit', 'Edit Profile', 'Profile'],
+    ['certificates.generate', 'Generate Certificates', 'Certificates'],
+    ['certificates.template.manage', 'Manage Certificate Templates', 'Certificates'],
+    ['chat.view', 'View Chat', 'Chat'],
 ];
 
 $L('-- Permissions');
@@ -156,21 +162,21 @@ $rolePerms = [
     1 => array_keys($permIds),                              // super_admin : all
     2 => array_keys($permIds),                              // admin : all
     3 => [                                                  // manager
-        'dashboard.view', 'students.view', 'batches.view',
+        'chat.view', 'dashboard.view', 'students.view', 'batches.view',
         'curriculum.view', 'timetable.view', 'attendance.view', 'attendance.record',
         'progress.view', 'progress.record', 'assessments.view', 'assessments.score',
         'comments.view', 'comments.create', 'reports.view', 'notifications.view',
         'search.global', 'profile.view', 'profile.edit',
     ],
     4 => [                                                  // instructor
-        'dashboard.view', 'students.view', 'batches.view',
+        'chat.view', 'dashboard.view', 'students.view', 'batches.view',
         'curriculum.view', 'timetable.view', 'attendance.view',
         'progress.view', 'progress.record', 'assessments.view',
         'comments.view', 'comments.create', 'notifications.view',
         'search.global', 'profile.view', 'profile.edit',
     ],
     5 => [                                                  // student
-        'dashboard.view', 'profile.view', 'notifications.view', 'search.global',
+        'chat.view', 'dashboard.view', 'profile.view', 'notifications.view', 'search.global',
     ],
 ];
 
@@ -185,44 +191,59 @@ foreach ($rolePerms as $roleId => $slugs) {
 // SETTINGS
 // ===========================================================================
 $settings = [
-    ['app.name', 'S&I IT Partners', 'general', 'Company Name', 'text', 1],
-    ['app.tagline', 'SIWES Training Management System', 'general', 'System Tagline', 'text', 1],
-    ['app.logo', 'assets/images/logo.jpg', 'general', 'Company Logo', 'file', 1],
-    ['app.address', 'No. 12, Kano Business District, Kano, Nigeria', 'general', 'Company Address', 'text', 1],
-    ['app.phone', '+234 800 000 0000', 'general', 'Company Phone', 'text', 1],
-    ['app.email', 'info@siitpartners.com', 'general', 'Company Email', 'text', 1],
-    ['app.website', 'www.siitpartners.com', 'general', 'Company Website', 'text', 1],
-    ['app.description', 'S&I IT Partners provides industrial training (SIWES) for students in IT fundamentals, networking, programming, data analysis, graphics design and CCTV installation.', 'general', 'Company Description', 'textarea', 1],
-    ['branding.primary_color', '#027DC3', 'branding', 'Primary Color', 'color', 1],
-    ['branding.secondary_color', '#76C5EE', 'branding', 'Secondary Color', 'color', 1],
-    ['branding.login_background', '', 'branding', 'Login Background Image', 'file', 1],
-    ['training.default_duration_months', '3', 'training', 'Default Training Duration (months)', 'number', 1],
-    ['training.weeks_per_month', '4', 'training', 'Weeks per Month', 'number', 1],
-    ['training.default_start_time', '09:00', 'training', 'Default Training Start Time', 'text', 1],
-    ['training.default_end_time', '13:00', 'training', 'Default Training End Time', 'text', 1],
-    ['training.working_days', 'Monday,Wednesday', 'training', 'Working Days', 'text', 1],
-    ['training.working_weeks', '12', 'training', 'Working Weeks', 'number', 1],
-    ['attendance.late_threshold_minutes', '15', 'attendance', 'Late Threshold (minutes)', 'number', 1],
-    ['attendance.min_percentage', '75', 'attendance', 'Minimum Attendance Percentage', 'number', 1],
-    ['assessment.grade_a_min', '80', 'assessment', 'Grade A Minimum', 'number', 1],
-    ['assessment.grade_b_min', '70', 'assessment', 'Grade B Minimum', 'number', 1],
-    ['assessment.grade_c_min', '60', 'assessment', 'Grade C Minimum', 'number', 1],
-    ['assessment.grade_d_min', '50', 'assessment', 'Grade D Minimum', 'number', 1],
-    ['assessment.pass_score', '50', 'assessment', 'Passing Score', 'number', 1],
-    ['notifications.enabled', '1', 'notifications', 'Enable Notifications', 'switch', 1],
-    ['security.session_timeout_minutes', '60', 'security', 'Session Timeout (minutes)', 'number', 1],
-    ['security.login_attempt_limit', '5', 'security', 'Login Attempt Limit', 'number', 1],
-    ['security.login_attempt_window_minutes', '15', 'security', 'Login Attempt Window (minutes)', 'number', 1],
-    ['security.password_min_length', '8', 'security', 'Minimum Password Length', 'number', 1],
-    ['system.timezone', 'Africa/Lagos', 'system', 'Timezone', 'text', 1],
-    ['system.date_format', 'Y-m-d', 'system', 'Date Format', 'text', 1],
-    ['system.maintenance_mode', '0', 'system', 'Maintenance Mode', 'switch', 0],
+    // [key, value, group, label, type, is_public, description]
+    ['app.name', 'S&I IT Partners', 'general', 'Company Name', 'text', 1, 'Shown in the sidebar, login page, emails and printed documents.'],
+    ['app.tagline', 'SIWES Training Management System', 'general', 'System Tagline', 'text', 1, 'Short tagline shown under the logo on the login screen.'],
+    ['app.logo', 'assets/images/logo.jpg', 'general', 'Company Logo', 'file', 1, 'Image used in the sidebar, favicon and error pages. Recommended: square PNG or JPG.'],
+    ['app.address', 'No. 12, Kano Business District, Kano, Nigeria', 'general', 'Company Address', 'text', 1, 'Printed on certificates and student reports.'],
+    ['app.phone', '+234 800 000 0000', 'general', 'Company Phone', 'text', 1, 'Printed on certificates and student reports.'],
+    ['app.email', 'info@siitpartners.com', 'general', 'Company Email', 'text', 1, 'Printed on certificates and student reports.'],
+    ['app.website', 'www.siitpartners.com', 'general', 'Company Website', 'text', 1, 'Shown on printed documents.'],
+    ['app.description', 'S&I IT Partners provides industrial training (SIWES) for students in IT fundamentals, networking, programming, data analysis, graphics design and CCTV installation.', 'general', 'Company Description', 'textarea', 1, 'Used as the description on the login page and browser metadata.'],
+    ['branding.primary_color', '#027DC3', 'branding', 'Primary Color', 'color', 1, 'Main accent colour for buttons, links and highlights.'],
+    ['branding.secondary_color', '#76C5EE', 'branding', 'Secondary Color', 'color', 1, 'Supporting colour used for gradients and secondary accents.'],
+    ['branding.login_background', '', 'branding', 'Login Background Image', 'file', 1, 'Full-screen background image on the login and password screens.'],
+    ['training.default_duration_months', '3', 'training', 'Default Training Duration (months)', 'number', 1, 'Pre-filled when creating a new training batch.'],
+    ['training.weeks_per_month', '4', 'training', 'Weeks per Month', 'number', 1, 'Used to convert months into weeks when planning a batch.'],
+    ['training.default_start_time', '09:00', 'training', 'Default Training Start Time', 'text', 1, 'Pre-filled for new batches and attendance time-in fields.'],
+    ['training.default_end_time', '13:00', 'training', 'Default Training End Time', 'text', 1, 'Pre-filled for new batches and attendance time-out fields.'],
+    ['training.working_days', 'Monday,Wednesday', 'training', 'Working Days', 'text', 1, 'Comma-separated days sessions run, e.g. Monday,Wednesday.'],
+    ['training.working_weeks', '12', 'training', 'Working Weeks', 'number', 1, 'Default working weeks used for curriculum planning and new batches.'],
+    ['attendance.late_threshold_minutes', '15', 'attendance', 'Late Threshold (minutes)', 'number', 1, 'Minutes after a session starts before a trainee is marked late.'],
+    ['attendance.min_percentage', '75', 'attendance', 'Minimum Attendance Percentage', 'number', 1, 'Minimum attendance a trainee must reach to be eligible to graduate.'],
+    ['assessment.grade_a_min', '80', 'assessment', 'Grade A Minimum', 'number', 1, 'Minimum score for a grade A. Must be greater than or equal to the grade B minimum.'],
+    ['assessment.grade_b_min', '70', 'assessment', 'Grade B Minimum', 'number', 1, 'Minimum score for a grade B. Must sit between grade A and grade C.'],
+    ['assessment.grade_c_min', '60', 'assessment', 'Grade C Minimum', 'number', 1, 'Minimum score for a grade C. Must sit between grade B and grade D.'],
+    ['assessment.grade_d_min', '50', 'assessment', 'Grade D Minimum', 'number', 1, 'Minimum score for a grade D. Must be greater than or equal to the passing score.'],
+    ['assessment.pass_score', '50', 'assessment', 'Passing Score', 'number', 1, 'Score required to pass an assessment. Must not exceed the grade D minimum.'],
+    ['notifications.enabled', '1', 'notifications', 'Enable Notifications', 'switch', 1, 'Master switch for in-app notifications. Turning this off suppresses all of them.'],
+    ['email.driver', 'log', 'email', 'Email Driver', 'select', 0, 'How to send emails. "log" writes to storage/logs/mail.log (dev). "smtp" sends via SMTP server.', '{"choices": [{"value": "log", "label": "Log Only (Development)"}, {"value": "smtp", "label": "SMTP (Production)"}]}'],
+    ['email.host', 'smtp.gmail.com', 'email', 'SMTP Host', 'text', 0, 'SMTP server hostname (e.g., smtp.gmail.com, smtp.office365.com).'],
+    ['email.port', '587', 'email', 'SMTP Port', 'number', 0, 'SMTP server port (587 for TLS, 465 for SSL, 25 for plain).'],
+    ['email.encryption', 'tls', 'email', 'SMTP Encryption', 'select', 0, 'Encryption method for SMTP connection.', '{"choices": [{"value": "tls", "label": "TLS (STARTTLS)"}, {"value": "ssl", "label": "SSL"}, {"value": "", "label": "None"}]}'],
+    ['email.username', '', 'email', 'SMTP Username', 'text', 0, 'SMTP authentication username (usually your full email address).'],
+    ['email.password', '', 'email', 'SMTP Password', 'text', 0, 'SMTP authentication password (use Gmail App Password, not your login password).'],
+    ['email.from', '', 'email', 'From Email', 'text', 0, 'Email address used as sender (e.g., noreply@yourdomain.com). Falls back to SMTP username if empty.'],
+    ['email.from_name', 'S&I IT Partners', 'email', 'From Name', 'text', 0, 'Name shown as sender in recipient inbox.'],
+    ['email.smtp_auth', '1', 'email', 'SMTP Authentication', 'switch', 0, 'Enable SMTP authentication (required by most providers).'],
+    ['security.session_timeout_minutes', '60', 'security', 'Session Timeout (minutes)', 'number', 1, 'Idle minutes before a signed-in user is logged out.'],
+    ['security.login_attempt_limit', '5', 'security', 'Login Attempt Limit', 'number', 1, 'Failed logins allowed within the window before the account is locked out.'],
+    ['security.login_attempt_window_minutes', '15', 'security', 'Login Attempt Window (minutes)', 'number', 1, 'Length of the failed-login counting window, in minutes.'],
+    ['security.password_min_length', '8', 'security', 'Minimum Password Length', 'number', 1, 'Minimum characters required when setting a password.'],
+    ['system.timezone', 'Africa/Lagos', 'system', 'Timezone', 'text', 1, 'Applied to every date and time the system records.'],
+    ['system.date_format', 'Y-m-d', 'system', 'Date Format', 'text', 1, 'PHP date format used across lists and reports, e.g. Y-m-d or d/m/Y.'],
+    ['system.maintenance_mode', '0', 'system', 'Maintenance Mode', 'switch', 0, 'Blocks everyone except signed-in staff. Sign out after saving to see the maintenance page.'],
+    ['system.maintenance_message', '', 'system', 'Maintenance Message', 'textarea', 0, 'Shown on the maintenance page instead of the default message. Leave blank to use the default.'],
+    ['curriculum.default_has_divisions', '0', 'curriculum', 'Subjects Use Divisions by Default', 'switch', 1, 'Pre-ticks "Group modules by divisions" on new subject forms.'],
 ];
 
 $L('-- Settings');
 $i = 1;
-foreach ($settings as [$key, $value, $group, $label, $type, $public]) {
-    $L("INSERT INTO settings (setting_key, setting_value, group_name, label, setting_type, is_public, sort_order) VALUES ('$key', '" . str_replace("'", "''", $value) . "', '$group', '" . str_replace("'", "''", $label) . "', '$type', $public, $i);");
+foreach ($settings as $setting) {
+    [$key, $value, $group, $label, $type, $public, $description] = $setting;
+    $esc = fn(string $v): string => str_replace("'", "''", $v);
+    $options = isset($setting[7]) ? "'" . $esc($setting[7]) . "'" : 'NULL';
+    $L("INSERT INTO settings (setting_key, setting_value, group_name, label, setting_type, description, default_value, is_public, sort_order, options) VALUES ('$key', '" . $esc($value) . "', '$group', '" . $esc($label) . "', '$type', '" . $esc($description) . "', '" . $esc($value) . "', $public, $i, $options);");
     $i++;
 }
 

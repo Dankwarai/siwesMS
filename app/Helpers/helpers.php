@@ -98,6 +98,23 @@ function url(?string $path = null, array $params = []): string
 }
 
 /**
+ * Resolve a stored asset setting (logo, login background) to a URL.
+ * Uploaded files live under storage/uploads and are streamed by FileController
+ * via the /uploads/... route, so a relative path is all we need.
+ */
+function asset_setting(string $key, string $fallback): string
+{
+    $value = trim((string) (class_exists(\App\Models\Setting::class) ? \App\Models\Setting::get($key, '') : ''));
+    if ($value === '') {
+        return $fallback;
+    }
+    if (preg_match('#^https?://#i', $value)) {
+        return $value;
+    }
+    return defined('BASE_URL') ? (BASE_URL . '/' . ltrim($value, '/')) : ('/' . ltrim($value, '/'));
+}
+
+/**
  * Redirect helper; terminates request.
  */
 function redirect(string $path): never
@@ -177,39 +194,49 @@ function require_permission(string $permission): void
 
 /**
  * Old input helper for form repopulation.
+ * Returns the previously submitted value for $key, falling back to $default.
+ * The old_input bag is cleared after the first full page render via
+ * a shutdown function registered on first call.
  */
 function old(string $key, mixed $default = null): mixed
 {
+    static $registered = false;
+    if (!$registered && isset($_SESSION['old_input'])) {
+        $registered = true;
+        register_shutdown_function(function () {
+            unset($_SESSION['old_input']);
+        });
+    }
     return $_SESSION['old_input'][$key] ?? $default;
 }
 
 /**
  * Render a view with data and an optional layout.
  */
-function view(string $template, array $data = [], ?string $layout = 'app'): void
+function view(string $__template, array $data = [], ?string $__layout = 'app'): void
 {
     extract($data, EXTR_SKIP);
-    $viewFile = VIEW_PATH . '/' . $template . '.php';
-    if (!is_file($viewFile)) {
-        abort(500, "View not found: $template");
+    $__viewFile = VIEW_PATH . '/' . $__template . '.php';
+    if (!is_file($__viewFile)) {
+        abort(500, "View not found: $__template");
     }
 
     // Capture view content
     ob_start();
-    require $viewFile;
+    require $__viewFile;
     $content = ob_get_clean();
 
-    if ($layout === null) {
+    if ($__layout === null) {
         echo $content;
         return;
     }
 
-    $layoutFile = VIEW_PATH . '/layouts/' . $layout . '.php';
-    if (!is_file($layoutFile)) {
+    $__layoutFile = VIEW_PATH . '/layouts/' . $__layout . '.php';
+    if (!is_file($__layoutFile)) {
         echo $content;
         return;
     }
-    require $layoutFile;
+    require $__layoutFile;
 }
 
 /**

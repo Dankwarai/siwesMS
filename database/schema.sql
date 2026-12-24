@@ -194,6 +194,63 @@ CREATE TABLE IF NOT EXISTS batch_students (
     CONSTRAINT fk_bs_student FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ----------------------------------------------------------------------
+-- STUDENT APPLICATIONS (Self-Registration)
+-- ----------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS student_applications (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    reference_code VARCHAR(20) NOT NULL UNIQUE,
+    first_name VARCHAR(60) NOT NULL,
+    middle_name VARCHAR(60) DEFAULT NULL,
+    last_name VARCHAR(60) NOT NULL,
+    gender ENUM('male','female','other') DEFAULT NULL,
+    date_of_birth DATE DEFAULT NULL,
+    phone VARCHAR(30) DEFAULT NULL,
+    email VARCHAR(120) DEFAULT NULL,
+    address VARCHAR(255) DEFAULT NULL,
+    institution VARCHAR(150) DEFAULT NULL,
+    department VARCHAR(120) DEFAULT NULL,
+    course VARCHAR(150) DEFAULT NULL,
+    level VARCHAR(30) DEFAULT NULL,
+    matric_no VARCHAR(60) DEFAULT NULL,
+    siwes_start_date DATE DEFAULT NULL,
+    siwes_end_date DATE DEFAULT NULL,
+    duration_months TINYINT UNSIGNED DEFAULT 3,
+    emergency_contact VARCHAR(120) DEFAULT NULL,
+    emergency_phone VARCHAR(30) DEFAULT NULL,
+    notes TEXT DEFAULT NULL,
+    photo VARCHAR(255) DEFAULT NULL,
+    preferred_batch_id INT UNSIGNED DEFAULT NULL,
+    status ENUM('pending_verification','pending','under_review','approved','rejected') NOT NULL DEFAULT 'pending_verification',
+    admin_notes TEXT DEFAULT NULL,
+    verification_token VARCHAR(64) DEFAULT NULL,
+    verification_expires DATETIME DEFAULT NULL,
+    email_verified_at DATETIME DEFAULT NULL,
+    reviewed_by INT UNSIGNED DEFAULT NULL,
+    reviewed_at DATETIME DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME DEFAULT NULL,
+    ip_address VARCHAR(45) DEFAULT NULL,
+    CONSTRAINT fk_app_batch FOREIGN KEY (preferred_batch_id) REFERENCES batches(id) ON DELETE SET NULL,
+    CONSTRAINT fk_app_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
+    INDEX idx_app_status (status),
+    INDEX idx_app_email (email),
+    INDEX idx_app_matric (matric_no),
+    INDEX idx_app_token (verification_token),
+    INDEX idx_app_ref (reference_code),
+    INDEX idx_app_ip (ip_address)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS application_cleanup_log (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    application_id INT UNSIGNED NOT NULL,
+    action ENUM('deleted_rejected') NOT NULL,
+    executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_acl_app (application_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS student_documents (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     student_id INT UNSIGNED NOT NULL,
@@ -257,6 +314,7 @@ CREATE TABLE IF NOT EXISTS topics (
     description TEXT DEFAULT NULL,
     sort_order INT NOT NULL DEFAULT 0,
     default_week INT UNSIGNED DEFAULT NULL,
+    est_minutes INT UNSIGNED DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     deleted_at DATETIME DEFAULT NULL,
@@ -463,9 +521,14 @@ CREATE TABLE IF NOT EXISTS settings (
     label VARCHAR(150) DEFAULT NULL,
     setting_type ENUM('text','textarea','select','number','switch','color','file') NOT NULL DEFAULT 'text',
     options TEXT DEFAULT NULL COMMENT 'JSON list for select type',
+    description VARCHAR(255) DEFAULT NULL COMMENT 'Help text shown under the field',
+    default_value TEXT DEFAULT NULL COMMENT 'Factory default, used by Reset',
     is_public TINYINT(1) NOT NULL DEFAULT 1,
+    updated_by INT UNSIGNED DEFAULT NULL COMMENT 'users.id of last editor',
     sort_order INT NOT NULL DEFAULT 0,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_st_group (group_name),
+    INDEX idx_st_updated_by (updated_by)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------
@@ -520,6 +583,163 @@ CREATE TABLE IF NOT EXISTS backups (
     created_by INT UNSIGNED DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_bk_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+
+-- ----------------------------------------------------------------------
+-- CONVERSATIONS (Chat threads)
+-- ----------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS conversations (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    type ENUM('direct', 'group', 'announcement') NOT NULL DEFAULT 'direct',
+    title VARCHAR(150) DEFAULT NULL COMMENT 'Group/announcement title',
+    created_by INT UNSIGNED NOT NULL COMMENT 'users.id who created this conversation',
+    status ENUM('active', 'archived', 'deleted') NOT NULL DEFAULT 'active',
+    last_message_at TIMESTAMP NULL DEFAULT NULL,
+    last_message_preview VARCHAR(255) DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME DEFAULT NULL,
+    CONSTRAINT fk_conv_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_conv_status (status),
+    INDEX idx_conv_last_msg (last_message_at),
+    INDEX idx_conv_type (type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------
+-- CONVERSATION PARTICIPANTS
+-- ----------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS conversation_participants (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    conversation_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    role ENUM('owner', 'admin', 'member') NOT NULL DEFAULT 'member',
+    joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    last_read_at TIMESTAMP NULL DEFAULT NULL,
+    is_muted TINYINT(1) NOT NULL DEFAULT 0,
+    muted_until DATETIME DEFAULT NULL,
+    is_pinned TINYINT(1) NOT NULL DEFAULT 0,
+    left_at DATETIME DEFAULT NULL,
+    CONSTRAINT fk_cp_conv FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cp_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_cp_conv_user (conversation_id, user_id),
+    INDEX idx_cp_user (user_id),
+    INDEX idx_cp_last_read (last_read_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------
+-- MESSAGES
+-- ----------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS messages (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    conversation_id INT UNSIGNED NOT NULL,
+    sender_id INT UNSIGNED NOT NULL,
+    type ENUM('text', 'image', 'file', 'system', 'reply') NOT NULL DEFAULT 'text',
+    content TEXT DEFAULT NULL,
+    file_path VARCHAR(255) DEFAULT NULL,
+    file_name VARCHAR(255) DEFAULT NULL,
+    file_size INT UNSIGNED DEFAULT NULL,
+    mime_type VARCHAR(100) DEFAULT NULL,
+    reply_to_id INT UNSIGNED DEFAULT NULL COMMENT 'Original message ID for replies',
+    status ENUM('sent', 'delivered', 'read', 'failed') NOT NULL DEFAULT 'sent',
+    is_edited TINYINT(1) NOT NULL DEFAULT 0,
+    edited_at DATETIME DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME DEFAULT NULL,
+    CONSTRAINT fk_msg_conv FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE,
+    CONSTRAINT fk_msg_sender FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_msg_reply FOREIGN KEY (reply_to_id) REFERENCES messages(id) ON DELETE SET NULL,
+    INDEX idx_msg_conv (conversation_id, created_at),
+    INDEX idx_msg_sender (sender_id),
+    INDEX idx_msg_reply (reply_to_id),
+    INDEX idx_msg_status (status),
+    FULLTEXT INDEX idx_msg_content (content)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------
+-- MESSAGE READ RECEIPTS
+-- ----------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS message_reads (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    message_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    read_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_mr_msg FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE,
+    CONSTRAINT fk_mr_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_mr_msg_user (message_id, user_id),
+    INDEX idx_mr_user (user_id),
+    INDEX idx_mr_read_at (read_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------
+-- MESSAGE REACTIONS (Optional - emoji reactions)
+-- ----------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS message_reactions (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    message_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    reaction VARCHAR(10) NOT NULL COMMENT 'Emoji character',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_react_msg FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE,
+    CONSTRAINT fk_react_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_react_msg_user_emoji (message_id, user_id, reaction),
+    INDEX idx_react_msg (message_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------
+-- TYPING INDICATORS (Temporary, for real-time typing status)
+-- ----------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS typing_indicators (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    conversation_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_type_conv FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE,
+    CONSTRAINT fk_type_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_type_conv_user (conversation_id, user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- Certificate templates
+CREATE TABLE IF NOT EXISTS `certificate_templates` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Default Certificate Template',
+  `file_path` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `image_width` int unsigned NOT NULL DEFAULT '982',
+  `image_height` int unsigned NOT NULL DEFAULT '700',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `certificate_template_fields` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `template_id` int unsigned NOT NULL,
+  `field_key` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `field_label` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `x_position` decimal(10,2) NOT NULL DEFAULT '0.00',
+  `y_position` decimal(10,2) NOT NULL DEFAULT '0.00',
+  `font_size` decimal(10,2) NOT NULL DEFAULT '18.00',
+  `font_family` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DejaVu Sans',
+  `font_weight` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'normal',
+  `text_align` enum('left','center','right') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'center',
+  `text_color` varchar(7) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '#000000',
+  `max_width` decimal(10,2) DEFAULT NULL,
+  `is_enabled` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `unique_template_field` (`template_id`,`field_key`),
+  CONSTRAINT `certificate_template_fields_ibfk_1` FOREIGN KEY (`template_id`) REFERENCES `certificate_templates` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

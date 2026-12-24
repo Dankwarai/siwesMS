@@ -9,17 +9,34 @@ use App\Models\Setting;
 /**
  * Email delivery via PHPMailer/SMTP with a mail-log fallback for local dev.
  *
- * Configure via environment variables:
- *   MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_ENCRYPTION, MAIL_FROM, MAIL_FROM_NAME
- *   MAIL_DRIVER = smtp | log  (default: smtp; log just writes to storage/logs)
+ * Configure via System Settings (Email / SMTP tab) or environment variables:
+ *   MAIL_DRIVER, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_ENCRYPTION, MAIL_FROM, MAIL_FROM_NAME, MAIL_SMTP_AUTH
  */
 class Mailer
 {
+    private static function getConfig(): array
+    {
+        // Priority: DB settings > ENV > defaults
+        $driver = Setting::get('email.driver', getenv('MAIL_DRIVER') ?: (APP_ENV === 'prod' ? 'smtp' : 'log'));
+
+        return [
+            'driver'     => strtolower($driver),
+            'host'       => Setting::get('email.host', getenv('MAIL_HOST') ?: 'localhost'),
+            'port'       => (int) (Setting::get('email.port', getenv('MAIL_PORT') ?: 587)),
+            'username'   => Setting::get('email.username', getenv('MAIL_USERNAME') ?: ''),
+            'password'   => Setting::get('email.password', getenv('MAIL_PASSWORD') ?: ''),
+            'encryption' => Setting::get('email.encryption', getenv('MAIL_ENCRYPTION') ?: \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS),
+            'smtp_auth'  => (bool) (Setting::get('email.smtp_auth', getenv('MAIL_SMTP_AUTH') ?: '1')),
+            'from'       => Setting::get('email.from', getenv('MAIL_FROM') ?: ''),
+            'from_name'  => Setting::get('email.from_name', Setting::get('app.name', 'S&I IT Partners')),
+        ];
+    }
+
     public static function send(string $to, string $subject, string $bodyHtml, string $bodyText = ''): bool
     {
-        $driver = strtolower(getenv('MAIL_DRIVER') ?: (APP_ENV === 'prod' ? 'smtp' : 'log'));
+        $config = self::getConfig();
 
-        if ($driver === 'log') {
+        if ($config['driver'] === 'log') {
             $line = sprintf(
                 "[%s] To: %s | Subject: %s\n%s\n",
                 date('Y-m-d H:i:s'),
@@ -34,15 +51,15 @@ class Mailer
         $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
         try {
             $mail->isSMTP();
-            $mail->Host       = (string) (getenv('MAIL_HOST') ?: 'localhost');
-            $mail->SMTPAuth   = (bool) (getenv('MAIL_USERNAME') ?: false) ? true : (bool) (getenv('MAIL_SMTP_AUTH') ?: false);
-            $mail->Username   = (string) (getenv('MAIL_USERNAME') ?: '');
-            $mail->Password   = (string) (getenv('MAIL_PASSWORD') ?: '');
-            $mail->SMTPSecure = (string) (getenv('MAIL_ENCRYPTION') ?: \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS);
-            $mail->Port       = (int) (getenv('MAIL_PORT') ?: 587);
+            $mail->Host       = $config['host'];
+            $mail->SMTPAuth   = $config['smtp_auth'];
+            $mail->Username   = $config['username'];
+            $mail->Password   = $config['password'];
+            $mail->SMTPSecure = $config['encryption'];
+            $mail->Port       = $config['port'];
 
-            $fromName = (string) Setting::get('app.name', 'S&I IT Partners');
-            $mail->setFrom((string) (getenv('MAIL_FROM') ?: 'no-reply@siitpartners.local'), $fromName);
+            $fromEmail = $config['from'] ?: $config['username'] ?: 'no-reply@siitpartners.local';
+            $mail->setFrom($fromEmail, $config['from_name']);
             $mail->addAddress($to);
             $mail->isHTML(true);
             $mail->Subject = $subject;

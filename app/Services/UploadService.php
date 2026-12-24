@@ -19,7 +19,19 @@ class UploadService
     public static function image(string $field, string $subdir = 'students'): ?string
     {
         $file = $_FILES[$field] ?? null;
-        if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        if (!$file) {
+            return null;
+        }
+        return self::imageEntry($file, $subdir);
+    }
+
+    /**
+     * Validated image upload from an already-extracted $_FILES entry.
+     * Used where one <form> carries several file inputs (settings page).
+     */
+    public static function imageEntry(array $file, string $subdir = 'branding'): ?string
+    {
+        if (!isset($file['error']) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             return null;
         }
 
@@ -27,7 +39,7 @@ class UploadService
             throw new \RuntimeException('Upload failed with error code ' . $file['error']);
         }
         if ($file['size'] > self::MAX_SIZE) {
-            throw new \RuntimeException('File is too large. Maximum allowed is 5MB.');
+            throw new \RuntimeException('File is too large. Maximum allowed is ' . self::maxSizeLabel() . '.');
         }
 
         // Use finfo for true MIME detection (not client header)
@@ -54,6 +66,9 @@ class UploadService
         if (!is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
+        if (!is_writable($dir)) {
+            throw new \RuntimeException('Upload storage is not writable. Ask your host to give the web server write access to storage/uploads.');
+        }
 
         $name = date('Ymd') . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
         $dest = $dir . '/' . $name;
@@ -63,6 +78,14 @@ class UploadService
         }
 
         return 'uploads/' . $subdir . '/' . $name;
+    }
+
+    /**
+     * Human-readable maximum upload size, e.g. "5MB".
+     */
+    public static function maxSizeLabel(): string
+    {
+        return (int) round(self::MAX_SIZE / 1024 / 1024) . 'MB';
     }
 
     /**
