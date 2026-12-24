@@ -333,6 +333,12 @@ class DashboardController extends Controller
             'assessments'      => $assessments,
             'manager'          => $manager,
             'documents'        => $documents,
+            'comments'         => Database::fetchAll(
+                'SELECT c.comment, c.comment_date, m.full_name manager_name FROM comments c
+                 LEFT JOIN managers m ON m.id = c.manager_id
+                 WHERE c.student_id = ? AND c.visibility = "public" ORDER BY c.id DESC LIMIT 5',
+                [$sid]
+            ),
             'notifications'    => $notifications,
             'subjectProgress'  => $subjectProgress,
             'certificate' => Database::fetch('SELECT id, certificate_number FROM certificates WHERE student_id=? ORDER BY id DESC LIMIT 1', [$sid]),

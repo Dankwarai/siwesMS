@@ -24,6 +24,17 @@ final class StudentImporterTest extends TestCase
         unlink($csv);
     }
 
+    public function testCsvIgnoresExcelMarker(): void
+    {
+        $csv = tempnam(sys_get_temp_dir(), 'siw');
+        file_put_contents($csv, "\xEF\xBB\xBFfirst_name,last_name\nAda,Lovelace\n");
+
+        $rows = $this->invokeReadRows($csv, 'students.csv');
+        $this->assertSame('Ada', $rows[0]['first_name']);
+
+        unlink($csv);
+    }
+
     public function testCsvSkipsBlankLines(): void
     {
         $csv = tempnam(sys_get_temp_dir(), 'siw');

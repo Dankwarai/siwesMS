@@ -176,7 +176,7 @@ $rolePerms = [
         'search.global', 'profile.view', 'profile.edit',
     ],
     5 => [                                                  // student
-        'chat.view', 'dashboard.view', 'profile.view', 'notifications.view', 'search.global',
+        'chat.view', 'dashboard.view', 'profile.view', 'profile.edit', 'notifications.view', 'search.global',
     ],
 ];
 

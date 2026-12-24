@@ -147,17 +147,22 @@ class StudentApplication extends BaseModel
             if ($student) return 'email';
         }
 
-        // Check applications table (exclude rejected)
+        // The email may belong to staff. A deleted student's login can be used again.
+        if ($email !== '' && ($user = User::findByEmail($email)) && !User::isFreeStudentLogin((int) $user['id'])) {
+            return 'account';
+        }
+
+        // Check applications table still waiting for an answer. Approved ones became students, checked above.
         if ($matricNo !== '') {
             $app = Database::fetch(
-                'SELECT id FROM student_applications WHERE matric_no = ? AND status != "rejected" AND deleted_at IS NULL' . ($excludeId ? ' AND id != ?' : ''),
+                'SELECT id FROM student_applications WHERE matric_no = ? AND status NOT IN ("rejected", "approved") AND NOT (status = "pending_verification" AND verification_expires < "' . date('Y-m-d H:i:s') . '") AND deleted_at IS NULL' . ($excludeId ? ' AND id != ?' : ''),
                 $excludeId ? [$matricNo, $excludeId] : [$matricNo]
             );
             if ($app) return 'matric_no';
         }
         if ($email !== '') {
             $app = Database::fetch(
-                'SELECT id FROM student_applications WHERE email = ? AND status != "rejected" AND deleted_at IS NULL' . ($excludeId ? ' AND id != ?' : ''),
+                'SELECT id FROM student_applications WHERE email = ? AND status NOT IN ("rejected", "approved") AND NOT (status = "pending_verification" AND verification_expires < "' . date('Y-m-d H:i:s') . '") AND deleted_at IS NULL' . ($excludeId ? ' AND id != ?' : ''),
                 $excludeId ? [$email, $excludeId] : [$email]
             );
             if ($app) return 'email';
@@ -241,13 +246,36 @@ class StudentApplication extends BaseModel
             [
                 'status' => 'pending',
                 'email_verified_at' => date('Y-m-d H:i:s'),
-                'verification_token' => null,
+                // The token stays, so opening the link again says "already verified"
                 'verification_expires' => null,
             ],
-            'id = ? AND verification_token IS NOT NULL AND verification_expires > NOW()',
+            'id = ? AND status = "pending_verification" AND verification_expires > NOW()',
             [$id]
         );
         return $updated > 0;
+    }
+
+    /**
+     * New link for an application whose email was never verified. Returns it, or null
+     * when there is none or a link was sent in the last minute.
+     */
+    public static function renewVerification(string $email): ?array
+    {
+        $app = Database::fetch(
+            'SELECT id, matric_no FROM student_applications
+             WHERE email = ? AND status = "pending_verification" AND deleted_at IS NULL
+               AND (verification_expires IS NULL OR verification_expires < ?)
+             ORDER BY id DESC LIMIT 1',
+            [$email, date('Y-m-d H:i:s', time() + 86400 - 60)]
+        );
+        if (!$app || self::hasDuplicate($email, (string) $app['matric_no'], (int) $app['id'])) {
+            return null;
+        }
+        Database::update(self::$table, [
+            'verification_token'   => self::generateVerificationToken(),
+            'verification_expires' => date('Y-m-d H:i:s', time() + 86400),
+        ], 'id = ?', [(int) $app['id']]);
+        return self::find((int) $app['id']);
     }
 
     /**
@@ -352,7 +380,9 @@ class StudentApplication extends BaseModel
         } catch (\Throwable $e) {
             $pdo->rollBack();
             error_log('[StudentApplication::approve] ' . $e->getMessage());
-            return ['success' => false, 'error' => $e->getMessage()];
+            return ['success' => false, 'error' => $e instanceof \RuntimeException && !$e instanceof \PDOException
+                ? $e->getMessage()
+                : 'The application could not be approved because of a system error. Please try again.'];
         }
     }
 
@@ -361,6 +391,15 @@ class StudentApplication extends BaseModel
      */
     private static function createLinkedUser(array $app, string $studentCode, string $initialPassword): int
     {
+        $existing = User::findByEmail((string) $app['email']);
+        if ($existing) {
+            if (!User::isFreeStudentLogin((int) $existing['id'])) {
+                throw new \RuntimeException('This email already belongs to another account. Reject this application and ask the applicant to apply with a different email.');
+            }
+            User::reactivate((int) $existing['id'], trim($app['first_name'] . ' ' . $app['last_name']), $initialPassword);
+            return (int) $existing['id'];
+        }
+
         // Determine username: prefer matric_no, fall back to name-based
         $matricNo = trim((string) ($app['matric_no'] ?? ''));
         if ($matricNo !== '') {

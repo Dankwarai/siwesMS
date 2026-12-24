@@ -238,6 +238,20 @@ $badgeCls = static fn (float $p): string => $p >= 70 ? 'bg-green-100 text-green-
         </div>
     </div>
 
+    <?php if ($comments) { ?>
+    <div class="card">
+        <h2 class="mb-4 font-bold text-navy"><i class="fa-regular fa-comment mr-2 text-brand"></i>Comments From Staff</h2>
+        <div class="space-y-2">
+            <?php foreach ($comments as $c) { ?>
+            <div class="rounded-xl border border-slate-100 p-3">
+                <p class="text-sm text-slate-600"><?= e($c['comment']) ?></p>
+                <p class="mt-1 text-xs text-slate-400"><?= e($c['manager_name'] ?? 'Staff') ?> • <?= e(fmt_date($c['comment_date'])) ?></p>
+            </div>
+            <?php } ?>
+        </div>
+    </div>
+    <?php } ?>
+
     <div class="card">
         <div class="mb-4 flex items-center justify-between">
             <h2 class="font-bold text-navy"><i class="fa-regular fa-bell mr-2 text-brand"></i>Notifications</h2>

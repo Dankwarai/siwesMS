@@ -63,6 +63,8 @@ class StudentImporter
                     continue;
                 }
                 if ($header === null) {
+                    // Excel's "CSV UTF-8" starts with an invisible marker
+                    $line[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $line[0]);
                     $header = array_map('trim', $line);
                     continue;
                 }
@@ -156,12 +158,29 @@ class StudentImporter
                 $gender = null;
             }
 
+            $check = Validator::make($rec)
+                ->date('siwes_start_date')->date('siwes_end_date')
+                ->numeric('duration_months', 1, 12)
+                ->enum('training_status', \App\Models\Student::STATUSES);
+            $start = $rec['siwes_start_date'] ?? '';
+            $end = $rec['siwes_end_date'] ?? '';
+            if ($check->fails() || ($start !== '' && $end !== '' && $end <= $start)) {
+                $result['skipped']++;
+                $result['errors'][] = "Line $line: " . (array_values($check->errors())[0] ?? 'SIWES end date must be after the start date.') . ' Skipped.';
+                continue;
+            }
+
             $studentId = self::nextStudentId();
             try {
                 $sid = Database::insert('students', [
                     'student_id'        => $studentId,
                     'first_name'        => $firstName,
+                    'middle_name'       => $rec['middle_name'] ?? '',
                     'last_name'         => $lastName,
+                    'siwes_start_date'  => $start ?: null,
+                    'siwes_end_date'    => $end ?: null,
+                    'duration_months'   => (int) (($rec['duration_months'] ?? '') ?: 3),
+                    'training_status'   => ($rec['training_status'] ?? '') ?: 'pending',
                     'gender'            => $gender,
                     'phone'             => $rec['phone'] ?? '',
                     'email'             => $email,

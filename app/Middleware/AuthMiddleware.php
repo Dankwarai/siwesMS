@@ -19,6 +19,12 @@ class AuthMiddleware extends Middleware
             }
         }
 
+        // Deactivated or deleted accounts lose access straight away
+        if (!\App\Models\User::isActive((int) auth_id())) {
+            AuthService::logout();
+            redirect('login');
+        }
+
         // Session security: regenerate id periodically to prevent fixation
         if (!isset($_SESSION['fingerprint']) || $_SESSION['fingerprint'] !== $this->fingerprint()) {
             session_regenerate_id(true);

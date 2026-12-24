@@ -95,21 +95,20 @@ $avg = (int) ($assessmentSummary['average'] ?? 0);
     </div>
 
     <!-- Tabs -->
-    <div class="card p-0">
-        <div class="flex flex-wrap gap-1 border-b border-slate-100 px-4 pt-3" x-data="{ tab: 'overview' }">
+    <div class="card p-0" data-tabs>
+        <div class="flex flex-wrap gap-1 border-b border-slate-100 px-4 pt-3" role="tablist">
             <?php $tabs = ['overview' => 'Overview', 'attendance' => 'Attendance', 'timetable' => 'Timetable', 'curriculum' => 'Curriculum', 'progress' => 'Progress', 'assessments' => 'Assessments', 'comments' => 'Comments', 'timeline' => 'Timeline']; ?>
             <?php foreach ($tabs as $key => $label) { ?>
-            <button type="button"
-                    :class="tab === '<?= $key ?>' ? 'border-brand text-brand' : 'border-transparent text-slate-500 hover:text-navy'"
-                    @click="tab = '<?= $key ?>'"
-                    class="-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold transition">
+            <button type="button" role="tab" data-tab="<?= $key ?>" aria-controls="tab-<?= $key ?>"
+                    aria-selected="<?= $key === 'overview' ? 'true' : 'false' ?>"
+                    class="-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold transition <?= $key === 'overview' ? 'border-brand text-brand' : 'border-transparent text-slate-500 hover:text-navy' ?>">
                 <?= e($label) ?>
             </button>
             <?php } ?>
         </div>
 
         <!-- Overview tab -->
-        <div x-show="tab === 'overview'" class="p-6">
+        <div id="tab-overview" role="tabpanel" class="p-6">
             <div class="grid gap-6 lg:grid-cols-2">
                 <div>
                     <h3 class="mb-3 font-bold text-navy">Emergency Contact</h3>
@@ -176,7 +175,7 @@ $avg = (int) ($assessmentSummary['average'] ?? 0);
         </div>
 
         <!-- Attendance tab -->
-        <div x-show="tab === 'attendance'" class="p-6">
+        <div id="tab-attendance" role="tabpanel" class="p-6 hidden">
             <div class="mb-4 grid grid-cols-4 gap-3">
                 <?php foreach (['present' => 'green', 'absent' => 'red', 'late' => 'amber', 'excused' => 'slate'] as $k => $c) { ?>
                 <div class="rounded-2xl bg-slate-50 p-3 text-center"><p class="text-xl font-extrabold text-<?= $c ?>-600"><?= (int) $attendance[$k] ?></p><p class="text-xs font-semibold capitalize text-slate-500"><?= $k ?></p></div>
@@ -202,7 +201,7 @@ $avg = (int) ($assessmentSummary['average'] ?? 0);
         </div>
 
         <!-- Timetable tab -->
-        <div x-show="tab === 'timetable'" class="p-6">
+        <div id="tab-timetable" role="tabpanel" class="p-6 hidden">
             <div class="table-wrap" style="--tw-ring-width:0">
                 <table class="table">
                     <thead><tr><th>Week</th><th>Day</th><th>Time</th><th>Subject</th><th>Type</th></tr></thead>
@@ -223,7 +222,7 @@ $avg = (int) ($assessmentSummary['average'] ?? 0);
         </div>
 
         <!-- Curriculum tab -->
-        <div x-show="tab === 'curriculum'" class="p-6">
+        <div id="tab-curriculum" role="tabpanel" class="p-6 hidden">
             <h3 class="mb-4 font-bold text-navy">Training Curriculum</h3>
             <?php $subjects = \App\Models\Curriculum::subjects(); ?>
             <div class="grid gap-4 md:grid-cols-2">
@@ -239,7 +238,7 @@ $avg = (int) ($assessmentSummary['average'] ?? 0);
         </div>
 
         <!-- Progress tab -->
-        <div x-show="tab === 'progress'" class="p-6">
+        <div id="tab-progress" role="tabpanel" class="p-6 hidden">
             <div class="mb-4 flex items-center justify-between">
                 <h3 class="font-bold text-navy">Overall Progress</h3>
                 <span class="badge bg-brand-50 text-brand"><?= $progPct ?>% complete</span>
@@ -267,7 +266,7 @@ $avg = (int) ($assessmentSummary['average'] ?? 0);
         </div>
 
         <!-- Assessments tab -->
-        <div x-show="tab === 'assessments'" class="p-6">
+        <div id="tab-assessments" role="tabpanel" class="p-6 hidden">
             <div class="mb-4 grid grid-cols-2 gap-3">
                 <div class="rounded-2xl bg-slate-50 p-4 text-center"><p class="text-2xl font-extrabold text-brand"><?= $avg ?>%</p><p class="text-xs font-semibold text-slate-500">Average Score</p></div>
                 <div class="rounded-2xl bg-slate-50 p-4 text-center"><p class="text-2xl font-extrabold text-navy"><?= (int) $assessmentSummary['count'] ?></p><p class="text-xs font-semibold text-slate-500">Assessments</p></div>
@@ -293,7 +292,7 @@ $avg = (int) ($assessmentSummary['average'] ?? 0);
         </div>
 
         <!-- Comments tab -->
-        <div x-show="tab === 'comments'" class="p-6">
+        <div id="tab-comments" role="tabpanel" class="p-6 hidden">
             <?php if (!$comments) { ?>
             <p class="py-8 text-center text-sm text-slate-400">No comments yet.</p>
             <?php } else { ?>
@@ -316,7 +315,7 @@ $avg = (int) ($assessmentSummary['average'] ?? 0);
         </div>
 
         <!-- Timeline tab -->
-        <div x-show="tab === 'timeline'" class="p-6">
+        <div id="tab-timeline" role="tabpanel" class="p-6 hidden">
             <?php if (!$timeline) { ?>
             <p class="py-8 text-center text-sm text-slate-400">No activity recorded yet.</p>
             <?php } else { ?>
@@ -338,5 +337,3 @@ $avg = (int) ($assessmentSummary['average'] ?? 0);
         </div>
     </div>
 </div>
-
-<script src="<?= e(BASE_URL) ?>/assets/vendor/alpine/alpinejs.min.js" defer></script>

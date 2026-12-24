@@ -23,7 +23,10 @@ if ($secureRequest) {
 }
 
 // Maintenance mode check
-if ((string) \App\Models\Setting::get('system.maintenance_mode', '0') === '1' && !isset($_SESSION['user'])) {
+// Signed-in staff keep working, and sign-in stays open so an admin can turn the mode off.
+if ((string) \App\Models\Setting::get('system.maintenance_mode', '0') === '1'
+    && !(is_admin() || has_role('manager') || has_role('instructor'))
+    && !preg_match('#/(login|logout)/?$#', (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH))) {
     http_response_code(503);
     require VIEW_PATH . '/errors/503.php';
     exit;

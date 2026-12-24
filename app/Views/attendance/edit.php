@@ -3,7 +3,7 @@
     <div class="mb-6 flex items-center justify-between">
         <div>
             <h1 class="text-2xl font-extrabold tracking-tight text-navy">Edit Attendance</h1>
-            <p class="text-sm text-slate-500"><?= e($row['first_name'] . ' ' . $row['last_name']) ?> • <?= e($row['student_id']) ?> • <?= e(fmt_date($row['attendance_date'])) ?></p>
+            <p class="text-sm text-slate-500"><?= e($row['first_name'] . ' ' . $row['last_name']) ?> • <?= e($row['student_code']) ?> • <?= e(fmt_date($row['attendance_date'])) ?></p>
         </div>
         <a href="<?= e(url('attendance')) ?>" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Back</a>
     </div>

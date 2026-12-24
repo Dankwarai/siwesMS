@@ -128,12 +128,10 @@ $statuses = StudentApplication::STATUSES;
                                 <td class="px-4 py-3 text-sm text-slate-500"><?= date('M d, Y H:i', strtotime($app['created_at'])) ?></td>
                                 <td class="px-4 py-3">
                                     <div class="flex items-center gap-2">
-                                        <button type="button"
-                                                onclick="openViewModal(<?= $app['id'] ?>)"
-                                                class="btn btn-sm btn-secondary"
-                                                title="View Details">
+                                        <a href="<?= e(url('admin/applications/' . $app['id'])) ?>"
+                                           class="btn btn-sm btn-secondary" title="View Details" aria-label="View Details">
                                             <i class="fa-solid fa-eye"></i>
-                                        </button>
+                                        </a>
                                         <?php if ($app['status'] === 'pending' || $app['status'] === 'under_review'): ?>
                                             <button type="button"
                                                     onclick="openApproveModal(<?= $app['id'] ?>)"
@@ -190,22 +188,6 @@ $statuses = StudentApplication::STATUSES;
                 </div>
             <?php endif; ?>
         <?php endif; ?>
-    </div>
-</div>
-
-<!-- View Modal -->
-<div id="viewModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="viewModalTitle" role="dialog" aria-modal="true">
-    <div class="flex min-h-full items-center justify-center p-4">
-        <div class="fixed inset-0 bg-navy/50 backdrop-blur-sm" onclick="closeViewModal()"></div>
-        <div class="relative bg-white rounded-2xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between p-4 border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur z-10 rounded-t-2xl">
-                <h2 id="viewModalTitle" class="text-lg font-bold text-navy">Application Details</h2>
-                <button type="button" onclick="closeViewModal()" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-navy" aria-label="Close">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <div id="viewModalContent" class="p-6"></div>
-        </div>
     </div>
 </div>
 
@@ -312,25 +294,6 @@ $statuses = StudentApplication::STATUSES;
 </div>
 
 <script>
-    // View Modal
-    async function openViewModal(appId) {
-        const modal = document.getElementById('viewModal');
-        const content = document.getElementById('viewModalContent');
-        modal.classList.remove('hidden');
-        content.innerHTML = '<div class="flex items-center justify-center py-12"><i class="fa-solid fa-spinner fa-spin text-brand text-2xl"></i></div>';
-
-        try {
-            const res = await fetch('<?= e(url('admin/applications/')) ?>' + appId, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            });
-            const html = await res.text();
-            content.innerHTML = html;
-        } catch (e) {
-            content.innerHTML = '<p class="text-red-500 text-center py-12">Failed to load details.</p>';
-        }
-    }
-    function closeViewModal() { document.getElementById('viewModal').classList.add('hidden'); }
-
     // Approve Modal
     async function openApproveModal(appId) {
         const modal = document.getElementById('approveModal');
@@ -443,7 +406,6 @@ $statuses = StudentApplication::STATUSES;
     // Close modals on Escape key
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') {
-            closeViewModal();
             closeApproveModal();
             closeRejectModal();
         }

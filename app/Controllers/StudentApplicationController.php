@@ -106,13 +106,16 @@ class StudentApplicationController extends Controller
             redirect('register');
         }
 
-        if ($app['verification_expires'] && strtotime($app['verification_expires']) < time()) {
-            flash('error', 'Verification link has expired. Please submit a new application.');
-            redirect('register');
+        if (!$app['email_verified_at'] && strtotime((string) $app['verification_expires']) < time()) {
+            $this->view('students/verify_email', [
+                'pageTitle' => 'Verification Link Expired',
+                'verified'  => false,
+                'app'       => $app,
+            ], null);
+            return;
         }
 
         if ($app['email_verified_at']) {
-            flash('info', 'Email already verified. Your application is under review.');
             $this->view('students/verify_email', [
                 'pageTitle' => 'Email Verified',
                 'verified'  => true,
@@ -123,6 +126,7 @@ class StudentApplicationController extends Controller
 
         if (StudentApplication::verifyEmail($app['id'])) {
             // Notify admin
+            $verified = true;
             $this->notifyAdmin($app);
 
             // Send confirmation to student
@@ -135,9 +139,22 @@ class StudentApplicationController extends Controller
 
         $this->view('students/verify_email', [
             'pageTitle' => 'Email Verified',
-            'verified'  => true,
+            'verified'  => $verified ?? false,
             'app'       => StudentApplication::find($app['id']),
         ], null);
+    }
+
+    /**
+     * Send a new verification link. The answer never reveals whether the email is known.
+     */
+    public function resendVerification(): void
+    {
+        $this->requireCsrf();
+        $app = StudentApplication::renewVerification(trim((string) ($_POST['email'] ?? '')));
+        if ($app) {
+            $this->sendVerificationEmail($app);
+        }
+        redirect('register/thanks?resent=1');
     }
 
     /* ==================== ADMIN ROUTES ==================== */
@@ -239,6 +256,11 @@ class StudentApplicationController extends Controller
     private function validated(): array
     {
         $v = Validator::make($_POST)
+            ->maxLength(60, 'first_name', 'middle_name', 'last_name', 'matric_no')
+            ->maxLength(30, 'phone', 'level', 'emergency_phone')
+            ->maxLength(120, 'email', 'department', 'emergency_contact')
+            ->maxLength(150, 'institution', 'course')
+            ->maxLength(255, 'address')
             ->required('first_name', 'last_name', 'email', 'phone', 'institution', 'course', 'matric_no', 'siwes_start_date', 'siwes_end_date')
             ->email('email')
             ->phone('phone')
@@ -261,8 +283,11 @@ class StudentApplicationController extends Controller
         );
         if ($dup) {
             $_SESSION['old_input'] = $_POST;
-            $field = $dup === 'email' ? 'email' : 'matriculation number';
-            flash('error', 'An application with this ' . $field . ' already exists.');
+            flash('error', match ($dup) {
+                'account' => 'An account with this email already exists. Sign in, or apply with a different email.',
+                'email'   => 'An application with this email already exists.',
+                default   => 'An application with this matriculation number already exists.',
+            });
             back('register');
         }
 

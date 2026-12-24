@@ -186,6 +186,11 @@ class AuthController extends Controller
             back('change-password');
         }
 
+        if ($password === $current) {
+            flash('error', 'Choose a password that is different from your current one.');
+            back('change-password');
+        }
+
         $v = Validator::make(['password' => $password])->minLength('password', $minLen);
         $firstError = $v->errors() ? array_values($v->errors())[0] : 'Please provide a valid password.';
         if ($v->fails() || $password !== $confirm) {

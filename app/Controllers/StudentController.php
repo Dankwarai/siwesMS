@@ -11,6 +11,7 @@ use App\Models\Instructor;
 use App\Models\Manager;
 use App\Models\Setting;
 use App\Models\Student;
+use App\Models\User;
 use App\Services\UploadService;
 use App\Services\Validator;
 use App\Services\Mailer;
@@ -104,6 +105,7 @@ class StudentController extends Controller
         if (!$student) {
             abort(404, 'Student not found.');
         }
+        $this->denyUnassigned((int) $params['id']);
         $this->view('students/form', [
             'pageTitle'   => 'Edit Student',
             'student'     => $student,
@@ -122,6 +124,7 @@ class StudentController extends Controller
             abort(404, 'Student not found.');
         }
 
+        $this->denyUnassigned((int) $params['id']);
         $data = $this->validated((int) $params['id']);
 
         try {
@@ -154,6 +157,7 @@ class StudentController extends Controller
         if (!$student) {
             abort(404, 'Student not found.');
         }
+        $this->denyUnassigned((int) $params['id']);
         Student::softDelete((int) $params['id']);
         if ($student['user_id']) {
             Database::update('users', ['status' => 'inactive'], 'id = ?', [(int) $student['user_id']]);
@@ -380,6 +384,16 @@ class StudentController extends Controller
 
     /* ===================================================================== */
 
+    /**
+     * Managers and instructors may only change students assigned to them.
+     */
+    private function denyUnassigned(int $studentId): void
+    {
+        if ((has_role('manager') || has_role('instructor')) && !$this->studentInScope($studentId)) {
+            abort(403, 'You can only change students assigned to you.');
+        }
+    }
+
     private function createLinkedLogin(array $data, string $studentId, int $studentPk, string $roleSlug = 'student'): void
     {
         // users.email is required and unique, so a login needs an email address
@@ -389,18 +403,20 @@ class StudentController extends Controller
 
         // Reuse a login with this email only if it is a student account nobody else uses.
         // Deleting a student deactivates the linked login, so never link a staff account.
-        $existing = Database::fetch('SELECT id FROM users WHERE email = ?', [$data['email']]);
+        $existing = User::findByEmail($data['email']);
         if ($existing) {
-            $otherRoles = (int) Database::scalar(
-                'SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.slug <> ?',
-                [(int) $existing['id'], 'student']
-            );
-            $linked = Database::fetch('SELECT id FROM students WHERE user_id = ? AND id <> ?', [(int) $existing['id'], $studentPk]);
-            if ($otherRoles > 0 || $linked) {
+            if (!User::isFreeStudentLogin((int) $existing['id'], $studentPk)) {
                 flash('warning', 'This email already belongs to another account, so no student login was created. Use a different email.');
                 return;
             }
             Database::update('students', ['user_id' => (int) $existing['id']], 'id = ?', [$studentPk]);
+            if (User::isActive((int) $existing['id'])) {
+                return;
+            }
+            // Login of a deleted student who has come back
+            $initialPassword = \App\Services\AuthService::temporaryPassword();
+            User::reactivate((int) $existing['id'], trim($data['first_name'] . ' ' . $data['last_name']), $initialPassword);
+            flash('credentials', 'Student login reactivated. Login credentials — username: ' . $existing['username'] . ' | password: ' . $initialPassword . ' (must be changed on first login)');
             return;
         }
 

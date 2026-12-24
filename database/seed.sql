@@ -295,6 +295,7 @@ INSERT INTO role_permissions (role_id, permission_id) VALUES (4, 68);
 INSERT INTO role_permissions (role_id, permission_id) VALUES (5, 71);
 INSERT INTO role_permissions (role_id, permission_id) VALUES (5, 1);
 INSERT INTO role_permissions (role_id, permission_id) VALUES (5, 67);
+INSERT INTO role_permissions (role_id, permission_id) VALUES (5, 68);
 INSERT INTO role_permissions (role_id, permission_id) VALUES (5, 49);
 INSERT INTO role_permissions (role_id, permission_id) VALUES (5, 66);
 -- Settings

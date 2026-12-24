@@ -91,9 +91,17 @@ class UserController extends Controller
             abort(404, 'User not found.');
         }
 
-        $v = Validator::make($_POST)->required('name')->email('email');
+        $v = Validator::make($_POST)->required('name', 'email')->email('email');
+        if (!empty($_POST['password'])) {
+            $v->minLength('password', 8);
+        }
         if ($v->fails()) {
             flash('error', array_values($v->errors())[0]);
+            back('users/' . $params['id'] . '/edit');
+        }
+
+        if (Database::fetch('SELECT id FROM users WHERE email = ? AND id <> ?', [trim((string) $_POST['email']), (int) $params['id']])) {
+            flash('error', 'That email is already in use.');
             back('users/' . $params['id'] . '/edit');
         }
 

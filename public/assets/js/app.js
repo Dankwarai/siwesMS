@@ -123,6 +123,27 @@
     });
 
     /* =====================================================================
+     * Tabs: [data-tabs] holds buttons with data-tab="x" and panels with id="tab-x"
+     */
+    document.querySelectorAll('[data-tabs]').forEach(function (box) {
+        var tabs = box.querySelectorAll('[data-tab]');
+        tabs.forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                tabs.forEach(function (t) {
+                    var on = t === tab;
+                    t.setAttribute('aria-selected', on ? 'true' : 'false');
+                    t.classList.toggle('border-brand', on);
+                    t.classList.toggle('text-brand', on);
+                    t.classList.toggle('border-transparent', !on);
+                    t.classList.toggle('text-slate-500', !on);
+                    t.classList.toggle('hover:text-navy', !on);
+                    document.getElementById('tab-' + t.dataset.tab).classList.toggle('hidden', !on);
+                });
+            });
+        });
+    });
+
+    /* =====================================================================
      * Delete confirmations (buttons with data-delete-url)
      */
     document.querySelectorAll('[data-delete-url]').forEach(function (el) {

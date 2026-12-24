@@ -9,7 +9,7 @@ $verified = $verified ?? false;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $verified ? 'Email Verified' : 'Verify Email' ?> - <?= e($appName) ?></title>
+    <title><?= $verified ? 'Email Verified' : 'Verification Link Expired' ?> - <?= e($appName) ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -41,19 +41,20 @@ $verified = $verified ?? false;
                 <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-amber-100 mb-6">
                     <i class="fa-solid fa-envelope-open-text text-amber-600 text-3xl"></i>
                 </div>
-                <h1 class="text-3xl font-extrabold text-navy mb-3">Verify Your Email</h1>
-                <p class="text-slate-600 mb-8">Please click the link in the email we sent you to verify your address. The link expires in 24 hours.</p>
+                <h1 class="text-3xl font-extrabold text-navy mb-3">This Link Has Expired</h1>
+                <p class="text-slate-600 mb-8">Verification links last 24 hours. Your application is saved. Ask for a new link to continue.</p>
+                <form method="POST" action="<?= e(BASE_URL . '/register/resend') ?>" class="mb-8 text-left">
+                <?= csrf_field() ?>
+                <label for="resend_email" class="mb-1.5 block text-sm font-semibold text-navy">Your email</label>
+                <input type="email" id="resend_email" name="email" required placeholder="you@example.com" value="<?= e($app['email'] ?? '') ?>" class="input mb-3">
+                <button type="submit" class="btn btn-secondary w-full">Send a new link</button>
+            </form>
             <?php endif; ?>
 
             <div class="space-y-3">
                 <a href="<?= e(BASE_URL . '/') ?>" class="btn btn-primary w-full">
                     <i class="fa-solid fa-house mr-2"></i> Back to Home
                 </a>
-                <?php if (!$verified): ?>
-                    <a href="<?= e(BASE_URL . '/register') ?>" class="btn btn-outline w-full">
-                        <i class="fa-solid fa-redo mr-2"></i> Resend Verification
-                    </a>
-                <?php endif; ?>
             </div>
         </div>
 

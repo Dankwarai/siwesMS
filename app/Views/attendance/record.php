@@ -1,4 +1,4 @@
-<?php /** @var array $batches @var int $batchId @var string $date @var array $students */ ?>
+<?php /** @var array $batches @var int $batchId @var string $date @var array $students @var array $recorded existing rows for the date, keyed by student */ ?>
 <div class="space-y-5">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -37,22 +37,26 @@
             <table class="table">
                 <thead><tr><th>Student</th><th>Status</th><th>Time In</th><th>Time Out</th><th>Comment</th></tr></thead>
                 <tbody>
-                <?php foreach ($students as $st) { ?>
+                <?php foreach ($students as $st) {
+                    $row = $recorded[$st['id']] ?? null;
+                    $timeIn = $row ? substr((string) $row['time_in'], 0, 5) : \App\Models\Setting::get('training.default_start_time', '09:00');
+                    $timeOut = $row ? substr((string) $row['time_out'], 0, 5) : \App\Models\Setting::get('training.default_end_time', '13:00');
+                ?>
                 <tr>
                     <td><span class="font-semibold text-navy"><?= e($st['first_name'] . ' ' . $st['last_name']) ?></span><span class="block text-xs text-slate-400"><?= e($st['student_id']) ?></span></td>
                     <td>
                         <div class="flex flex-wrap gap-1.5">
                             <?php foreach (['present','late','absent','excused'] as $stt) { ?>
                             <label class="chip-check">
-                                <input type="radio" name="status[<?= (int) $st['id'] ?>]" value="<?= e($stt) ?>" <?= $stt === 'present' ? 'checked' : '' ?>>
+                                <input type="radio" name="status[<?= (int) $st['id'] ?>]" value="<?= e($stt) ?>" <?= $stt === ($row['status'] ?? 'present') ? 'checked' : '' ?>>
                                 <span class="text-xs"><?= e(ucfirst($stt)) ?></span>
                             </label>
                             <?php } ?>
                         </div>
                     </td>
-                    <td><input type="time" name="time_in[<?= (int) $st['id'] ?>]" class="input w-28" value="<?= e(\App\Models\Setting::get('training.default_start_time','09:00')) ?>"></td>
-                    <td><input type="time" name="time_out[<?= (int) $st['id'] ?>]" class="input w-28" value="<?= e(\App\Models\Setting::get('training.default_end_time','13:00')) ?>"></td>
-                    <td><input name="comment[<?= (int) $st['id'] ?>]" class="input w-40" placeholder="Note"></td>
+                    <td><input type="time" name="time_in[<?= (int) $st['id'] ?>]" class="input w-28" value="<?= e($timeIn) ?>"></td>
+                    <td><input type="time" name="time_out[<?= (int) $st['id'] ?>]" class="input w-28" value="<?= e($timeOut) ?>"></td>
+                    <td><input name="comment[<?= (int) $st['id'] ?>]" class="input w-40" placeholder="Note" value="<?= e($row['comment'] ?? '') ?>"></td>
                 </tr>
                 <?php } ?>
                 </tbody>

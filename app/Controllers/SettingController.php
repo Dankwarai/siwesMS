@@ -35,6 +35,9 @@ class SettingController extends Controller
             if (!is_string($key) || $key === '' || !in_array($key, $allowed, true)) {
                 continue;
             }
+            if ($this->isSecret($key) && $value === '') {
+                continue; // left blank: keep the saved password
+            }
             $proposed[$key] = is_scalar($value) ? (string) $value : '';
         }
 
@@ -73,7 +76,9 @@ class SettingController extends Controller
             }
             Setting::set($key, $new);
             $count++;
-            $changes[] = $key . ': ' . $this->short($old) . ' → ' . $this->short($new);
+            $changes[] = $this->isSecret($key)
+                ? $key . ': changed'
+                : $key . ': ' . $this->short($old) . ' → ' . $this->short($new);
 
             // Clean up a replaced/removed upload.
             if (str_starts_with($old, 'uploads/')) {
@@ -165,6 +170,11 @@ class SettingController extends Controller
             'errors'    => $errors,
             'overrides' => $overrides,
         ]);
+    }
+
+    private function isSecret(string $key): bool
+    {
+        return str_ends_with($key, '.password');
     }
 
     private function short(string $value): string

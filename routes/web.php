@@ -27,6 +27,7 @@ $router->post('change-password', [App\Controllers\AuthController::class, 'update
 $router->get('register', [App\Controllers\StudentApplicationController::class, 'showForm'], [GuestMiddleware::class]);
 $router->post('register', [App\Controllers\StudentApplicationController::class, 'submit'], [GuestMiddleware::class]);
 $router->get('register/thanks', [App\Controllers\StudentApplicationController::class, 'thanks'], [GuestMiddleware::class]);
+$router->post('register/resend', [App\Controllers\StudentApplicationController::class, 'resendVerification'], [GuestMiddleware::class]);
 $router->get('register/verify/{token}', [App\Controllers\StudentApplicationController::class, 'verifyEmail'], [GuestMiddleware::class]);
 
 /* =====================================================================

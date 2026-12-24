@@ -73,7 +73,7 @@ class FileController extends Controller
         // Student avatars are also shown to the people they chat with.
         if (Database::scalar(
             'SELECT 1 FROM conversation_participants me
-             WHERE me.user_id = ? AND (me.left_at IS NULL OR me.left_at > NOW())
+             WHERE me.user_id = ? AND me.left_at IS NULL
                AND (me.conversation_id IN (SELECT conversation_id FROM messages WHERE file_path = ? AND deleted_at IS NULL)
                     OR me.conversation_id IN (SELECT cp.conversation_id FROM conversation_participants cp
                                               JOIN users u ON u.id = cp.user_id WHERE u.avatar = ?))

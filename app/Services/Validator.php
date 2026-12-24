@@ -105,6 +105,16 @@ class Validator
         return $this;
     }
 
+    public function maxLength(int $max, string ...$fields): self
+    {
+        foreach ($fields as $field) {
+            if (mb_strlen(trim((string) ($this->data[$field] ?? ''))) > $max) {
+                $this->errors[$field] = ucwords(str_replace('_', ' ', $field)) . ' must not exceed ' . $max . ' characters.';
+            }
+        }
+        return $this;
+    }
+
     public function fails(): bool
     {
         return !empty($this->errors);

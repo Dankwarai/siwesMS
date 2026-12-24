@@ -309,6 +309,14 @@ class ReportController extends Controller
 
     private function pivot(string $format, string $type, array $headers, array $rows): never
     {
+        // Spreadsheets run text such as "=SUM(" as a formula, and names come from the public.
+        // Phone numbers and negative numbers are left alone.
+        if ($format !== 'pdf') {
+            $rows = array_map(fn($row) => array_map(
+                fn($v) => is_string($v) && preg_match('/^(?:[=@\t\r]|[+\-](?![\d\s().\-]+$))/', $v) ? "'" . $v : $v,
+                $row
+            ), $rows);
+        }
         $filename = 'siwesms_' . $type . '_' . date('Y-m-d');
         if ($format === 'csv') {
             $this->csv($filename, $headers, $rows);

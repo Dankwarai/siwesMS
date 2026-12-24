@@ -54,6 +54,9 @@ $overrides = $overrides ?? [];
                                class="h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand">
                         <span class="text-sm text-slate-500">Enabled</span>
                     </label>
+                <?php } elseif (str_ends_with($key, '.password')) { ?>
+                    <input type="password" name="setting[<?= e($key) ?>]" autocomplete="new-password" class="<?= e($inputClass) ?>"
+                           placeholder="<?= ($setting['setting_value'] ?? '') !== '' ? 'Saved. Leave blank to keep it.' : 'Not set' ?>">
                 <?php } elseif ($type === 'textarea') { ?>
                     <textarea name="setting[<?= e($key) ?>]" rows="3" class="<?= e($inputClass) ?>"><?= e($value) ?></textarea>
                 <?php } elseif ($type === 'color') { ?>

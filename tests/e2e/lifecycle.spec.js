@@ -62,7 +62,7 @@ async function mailTo(address, pattern) {
 
 async function applicationId(page, data) {
   await page.goto(`/admin/applications?search=${encodeURIComponent(data.email)}`);
-  return page.locator('tr[data-app-id]', { hasText: data.matric_no }).getAttribute('data-app-id');
+  return page.locator('tr[data-app-id]', { hasText: data.matric_no }).first().getAttribute('data-app-id');
 }
 
 async function post(page, path, form) {
@@ -84,7 +84,9 @@ test.beforeAll(async ({ browser }) => {
 test('applicant registers and verifies their email', async ({ browser }) => {
   const page = await register(browser, graduate);
   await page.goto(await mailTo(graduate.email, /visit: (\S+)/));
-  await expect(page.locator('body')).toContainText(/verified/i);
+  await expect(page.locator('body')).toContainText('Email Verified!');
+  await page.reload();
+  await expect(page.locator('body')).toContainText('Email Verified!');
 });
 
 test('unverified application cannot be approved', async ({ browser }) => {
@@ -123,6 +125,26 @@ test('admin approves from the application page', async () => {
   expect(again.success).toBe(false);
   const rejected = await (await post(admin, `/admin/applications/${id}/reject`, { reason: 'Too late' })).json();
   expect(rejected.success).toBe(false);
+});
+
+test('a deleted student can apply again and gets their login back', async ({ browser }) => {
+  const back = person('back', 'Bola');
+  const enrol = async () => {
+    const page = await register(browser, back);
+    await page.goto(await mailTo(back.email, /visit: (\S+)/));
+    const id = await applicationId(admin, back);
+    const reply = await (await post(admin, `/admin/applications/${id}/approve`, { batch_id: '1', manager_id: '1' })).json();
+    expect(reply).toMatchObject({ success: true });
+    return { id: reply.student_id, username: await mailTo(back.email, /Username: (\S+)/) };
+  };
+  const first = await enrol();
+  await post(admin, `/students/${first.id}/delete`, {});
+  const second = await enrol();
+  expect(second.id).not.toBe(first.id);
+  expect(second.username).toBe(first.username);
+  const page = await signIn(browser, second.username, await mailTo(back.email, /Initial Password: (\S+)/));
+  await page.goto('/dashboard');
+  await expect(page.locator('body')).toContainText(back.last_name);
 });
 
 test('student signs in with the emailed credentials', async ({ browser }) => {

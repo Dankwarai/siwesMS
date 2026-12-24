@@ -126,6 +126,12 @@ class BatchController extends Controller
             back('batches/create');
         }
 
+        if (!empty($_POST['start_date']) && !empty($_POST['end_date']) && $_POST['end_date'] < $_POST['start_date']) {
+            $_SESSION['old_input'] = $_POST;
+            flash('error', 'End date must not be before the start date.');
+            back('batches/create');
+        }
+
         $trainingDuration = (int) (Setting::get('training.working_weeks', 12) ?: 12);
         return [
             'name'          => trim((string) $_POST['name']),

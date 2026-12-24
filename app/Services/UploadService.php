@@ -128,6 +128,16 @@ class UploadService
         return 'uploads/' . $subdir . '/' . $name;
     }
 
+    /**
+     * Image or document, for chat attachments.
+     */
+    public static function file(string $field, string $subdir): ?string
+    {
+        $tmp = (string) ($_FILES[$field]['tmp_name'] ?? '');
+        $mime = $tmp !== '' ? (string) (new \finfo(FILEINFO_MIME_TYPE))->file($tmp) : '';
+        return in_array($mime, self::IMAGE_MIME, true) ? self::image($field, $subdir) : self::document($field, $subdir);
+    }
+
     public static function delete(?string $relativePath): void
     {
         if (!$relativePath) return;

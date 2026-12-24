@@ -143,6 +143,7 @@ vendor/    composer dependencies
 
 ## Notes for Deploy
 
+1. Set `APP_URL` to the public address, such as `https://siwes.example.com`. Links in emails use it.
 1. Set `APP_ENV=prod`, `APP_DEBUG=0` (also set in `config/app.php` if not using env vars).
 2. Ensure `storage/` (uploads, backups, logs) is writable by the web-server user.
 3. Point the vhost docroot at `public/`.

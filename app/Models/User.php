@@ -49,6 +49,50 @@ class User extends BaseModel
         return (bool) Database::fetch('SELECT id FROM users WHERE id = ? AND status = "active" AND deleted_at IS NULL', [$userId]);
     }
 
+    /**
+     * Includes deleted users, because users.email stays unique after deletion.
+     */
+    public static function findByEmail(string $email): ?array
+    {
+        return Database::fetch('SELECT * FROM users WHERE email = ?', [$email]);
+    }
+
+    /**
+     * True when the login has no role other than student and no other current student uses it.
+     */
+    public static function isFreeStudentLogin(int $userId, int $exceptStudentId = 0): bool
+    {
+        return !Database::fetch(
+            'SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.slug <> "student" LIMIT 1',
+            [$userId]
+        ) && !Database::fetch(
+            'SELECT 1 FROM students WHERE user_id = ? AND id <> ? AND deleted_at IS NULL LIMIT 1',
+            [$userId, $exceptStudentId]
+        );
+    }
+
+    /**
+     * Give a returning student their old login back with a new one-time password.
+     */
+    public static function reactivate(int $userId, string $name, string $password): void
+    {
+        Database::update('users', [
+            'name'                 => $name,
+            'password_hash'        => password_hash($password, PASSWORD_DEFAULT),
+            'must_change_password' => 1,
+            'status'               => 'active',
+            'deleted_at'           => null,
+            'remember_token'       => null,
+            'remember_expires_at'  => null,
+        ], 'id = ?', [$userId]);
+        if (!self::rolesFor($userId)) {
+            Database::insert('user_roles', [
+                'user_id' => $userId,
+                'role_id' => (int) Database::scalar('SELECT id FROM roles WHERE slug = "student"'),
+            ]);
+        }
+    }
+
     public static function updateLoginMeta(int $userId, string $ip): void
     {
         Database::update('users', [

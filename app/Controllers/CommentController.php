@@ -65,9 +65,12 @@ class CommentController extends Controller
             'visibility'   => in_array($_POST['visibility'] ?? '', ['private','manager','admin','public'], true) ? $_POST['visibility'] : 'manager',
         ]);
 
-        $stu = Database::fetch('SELECT user_id FROM students WHERE id = ?', [(int) $_POST['student_id']]);
+        // Students only see public comments, on their dashboard
+        $stu = ($_POST['visibility'] ?? '') === 'public'
+            ? Database::fetch('SELECT user_id FROM students WHERE id = ?', [(int) $_POST['student_id']])
+            : null;
         if ($stu && $stu['user_id']) {
-            $this->notify((int) $stu['user_id'], 'comment', 'New Comment', 'A manager left a comment on your record.', '/comments');
+            $this->notify((int) $stu['user_id'], 'comment', 'New Comment', 'A comment was added to your record.', '/dashboard');
         }
         $this->audit('comments.create', 'Comments', $id, 'Added comment on student #' . (int) $_POST['student_id']);
         flash('success', 'Comment added successfully.');

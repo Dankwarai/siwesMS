@@ -29,7 +29,8 @@ $host     = $_SERVER['HTTP_HOST'] ?? 'localhost';
 $docRoot  = str_replace('\\', '/', rtrim($_SERVER['DOCUMENT_ROOT'] ?? '', '/'));
 $selfDir  = str_replace('\\', '/', rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/'));
 $basePath = $selfDir !== '' && $selfDir !== '/' ? $selfDir : '';
-define('BASE_URL', $scheme . '://' . $host . $basePath);
+// Set APP_URL in production. Otherwise links in emails follow the Host header, which a visitor can forge.
+define('BASE_URL', rtrim((string) getenv('APP_URL'), '/') ?: $scheme . '://' . $host . $basePath);
 
 // ---- Timezone / locale --------------------------------------------------
 date_default_timezone_set('Africa/Lagos');

@@ -149,6 +149,9 @@ class ProgressController extends Controller
             abort(403, 'You can only edit progress for students assigned to you.');
         }
         $data = $this->validated();
+        if (!$this->studentInScope((int) $data['student_id'])) {
+            abort(403, 'You can only record progress for students assigned to you.');
+        }
         try {
             Database::update('progress', $data, 'id = ?', [(int) $params['id']]);
         } catch (\PDOException $e) {
@@ -172,6 +175,9 @@ class ProgressController extends Controller
         $row = Database::fetch('SELECT * FROM progress WHERE id = ?', [(int) $params['id']]);
         if (!$row) {
             abort(404, 'Progress record not found.');
+        }
+        if (!$this->studentInScope((int) $row['student_id'])) {
+            abort(403, 'You can only delete progress for students assigned to you.');
         }
         Database::delete('progress_logs', 'progress_id = ?', [(int) $params['id']]);
         Database::delete('progress', 'id = ?', [(int) $params['id']]);

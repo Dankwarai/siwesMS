@@ -57,6 +57,9 @@ class AttendanceController extends Controller
             'batchId'   => $batchId,
             'date'      => $date,
             'students'  => $students,
+            'recorded'  => $batchId ? array_column(Database::fetchAll(
+                'SELECT * FROM attendance WHERE attendance_date = ?', [$date]
+            ), null, 'student_id') : [],
         ]);
     }
 
@@ -121,7 +124,13 @@ class AttendanceController extends Controller
                     'action'        => 'status_updated',
                     'details'       => 'Marked ' . $status . ' for ' . $date,
                 ]);
-                Database::update('attendance', ['status' => $status], 'id = ?', [(int) $result['id']]);
+                Database::update('attendance', [
+                    'status'      => $status,
+                    'time_in'     => $timeIn,
+                    'time_out'    => $timeOut,
+                    'total_hours' => $hours,
+                    'comment'     => trim((string) ($_POST['comment'][$st['id']] ?? '')),
+                ], 'id = ?', [(int) $result['id']]);
                 $skipped++;
             } else {
                 Database::insert('attendance_logs', [
@@ -142,7 +151,7 @@ class AttendanceController extends Controller
     public function edit(array $params): void
     {
         $row = Database::fetch(
-            'SELECT a.*, st.first_name, st.last_name, st.student_id FROM attendance a JOIN students st ON st.id = a.student_id WHERE a.id = ?',
+            'SELECT a.*, st.first_name, st.last_name, st.student_id AS student_code FROM attendance a JOIN students st ON st.id = a.student_id WHERE a.id = ?',
             [(int) $params['id']]
         );
         if (!$row) {

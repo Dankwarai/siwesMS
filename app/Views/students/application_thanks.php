@@ -21,8 +21,13 @@ $tagline = Setting::get('app.tagline', 'SIWES Training Management System');
             <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-100 mb-6">
                 <i class="fa-solid fa-check text-green-600 text-3xl"></i>
             </div>
+            <?php if (isset($_GET['resent'])): ?>
+            <h1 class="text-3xl font-extrabold text-navy mb-3">Check Your Email</h1>
+            <p class="text-slate-600 mb-8">If an unverified application uses that email, a new link is on its way. Wait a minute before asking for another.</p>
+            <?php else: ?>
             <h1 class="text-3xl font-extrabold text-navy mb-3">Application Submitted!</h1>
             <p class="text-slate-600 mb-8">Thank you for registering for the SIWES program. We've sent a verification email to your inbox.</p>
+            <?php endif; ?>
 
             <div class="bg-slate-50 rounded-xl p-6 mb-8 text-left">
                 <h3 class="font-semibold text-navy mb-3 flex items-center gap-2">
@@ -45,9 +50,12 @@ $tagline = Setting::get('app.tagline', 'SIWES Training Management System');
                 </a>
             </div>
 
-            <p class="mt-6 text-xs text-slate-400">
-                Didn't receive the email? Check your spam folder or <a href="<?= e(BASE_URL . '/register') ?>" class="text-brand hover:underline">submit again</a>.
-            </p>
+            <form method="POST" action="<?= e(BASE_URL . '/register/resend') ?>" class="mt-8 border-t border-slate-100 pt-6 text-left">
+                <?= csrf_field() ?>
+                <label for="resend_email" class="mb-1.5 block text-sm font-semibold text-navy">Didn't receive the email? Check your spam folder, or enter your email for a new link.</label>
+                <input type="email" id="resend_email" name="email" required placeholder="you@example.com" class="input mb-3">
+                <button type="submit" class="btn btn-secondary w-full">Send a new link</button>
+            </form>
         </div>
 
         <div class="mt-8 text-center">
