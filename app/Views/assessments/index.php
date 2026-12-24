@@ -61,7 +61,7 @@ $rows = $pagination['rows'];
                             <?php if (can('assessments.delete')) { ?>
                             <form method="POST" action="<?= e(url('assessments/' . $a['id'] . '/delete')) ?>" data-confirm="Delete this assessment and its results?" class="inline">
                                 <?= csrf_field() ?>
-                                <button type="submit" class="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                                <button type="submit" class="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600" title="Delete" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
                             </form>
                             <?php } ?>
                         </div>
