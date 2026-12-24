@@ -21,26 +21,17 @@ $tagline = Setting::get('app.tagline', 'SIWES Training Management System');
             <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-100 mb-6">
                 <i class="fa-solid fa-check text-green-600 text-3xl"></i>
             </div>
-            <?php if (isset($_GET['resent'])): ?>
-            <h1 class="text-3xl font-extrabold text-navy mb-3">Check Your Email</h1>
-            <p class="text-slate-600 mb-8">If an unverified application uses that email, a new link is on its way. Wait a minute before asking for another.</p>
-            <?php elseif (($_GET['email'] ?? '') === 'failed'): ?>
-            <h1 class="text-3xl font-extrabold text-navy mb-3">Application Saved</h1>
-            <p class="rounded-xl bg-amber-50 p-4 text-amber-800 mb-8">We saved your application, but could not send the verification email. Please do not register again. Ask for a new link below in a few minutes, or contact our office.</p>
-            <?php else: ?>
             <h1 class="text-3xl font-extrabold text-navy mb-3">Application Submitted!</h1>
-            <p class="text-slate-600 mb-8">Thank you for registering for the SIWES program. We've sent a verification email to your inbox.</p>
-            <?php endif; ?>
+            <p class="text-slate-600 mb-8">Thank you for registering for the SIWES program. Your application is now waiting for review.</p>
 
             <div class="bg-slate-50 rounded-xl p-6 mb-8 text-left">
                 <h3 class="font-semibold text-navy mb-3 flex items-center gap-2">
-                    <i class="fa-solid fa-envelope text-brand"></i> Next Steps
+                    <i class="fa-solid fa-list-check text-brand"></i> Next Steps
                 </h3>
                 <ol class="space-y-2 text-sm text-slate-600">
-                    <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-green-500 text-sm"></i> Check your email for a verification link</li>
-                    <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-green-500 text-sm"></i> Click the link to verify your email address</li>
-                    <li class="flex items-center gap-2"><i class="fa-solid fa-hourglass-half text-amber-500 text-sm"></i> Our team will review your application</li>
-                    <li class="flex items-center gap-2"><i class="fa-solid fa-bell text-blue-500 text-sm"></i> You'll receive notification of the decision</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-green-500 text-sm"></i> We received your application</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-hourglass-half text-amber-500 text-sm"></i> Our team will review it</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-bell text-blue-500 text-sm"></i> If approved, our office will give you your login details</li>
                 </ol>
             </div>
 
@@ -52,13 +43,6 @@ $tagline = Setting::get('app.tagline', 'SIWES Training Management System');
                     <i class="fa-solid fa-right-to-bracket mr-2"></i> Sign In (if you already have an account)
                 </a>
             </div>
-
-            <form method="POST" action="<?= e(BASE_URL . '/register/resend') ?>" class="mt-8 border-t border-slate-100 pt-6 text-left">
-                <?= csrf_field() ?>
-                <label for="resend_email" class="mb-1.5 block text-sm font-semibold text-navy">Didn't receive the email? Check your spam folder, or enter your email for a new link.</label>
-                <input type="email" id="resend_email" name="email" required placeholder="you@example.com" class="input mb-3">
-                <button type="submit" class="btn btn-secondary w-full">Send a new link</button>
-            </form>
         </div>
 
         <div class="mt-8 text-center">

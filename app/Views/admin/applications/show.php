@@ -57,10 +57,6 @@ $instructors = \App\Database::fetchAll('SELECT id, full_name FROM instructors WH
                         <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Submitted</label>
                         <p class="text-sm text-slate-600"><?= date('M d, Y H:i', strtotime($app['created_at'])) ?></p>
                     </div>
-                    <div>
-                        <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Email Verified</label>
-                        <p class="text-sm text-slate-600"><?= $app['email_verified_at'] ? date('M d, Y H:i', strtotime($app['email_verified_at'])) : '<span class="text-amber-600">Not verified</span>' ?></p>
-                    </div>
                     <div class="sm:col-span-2">
                         <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Preferred Batch</label>
                         <p class="text-sm text-slate-600"><?= e($app['preferred_batch_name'] ?? 'Not specified') ?></p>
@@ -252,12 +248,6 @@ $instructors = \App\Database::fetchAll('SELECT id, full_name FROM instructors WH
                         <dt class="text-slate-500">Submitted</dt>
                         <dd class="text-slate-600 font-medium"><?= date('M d, Y H:i', strtotime($app['created_at'])) ?></dd>
                     </div>
-                    <?php if ($app['email_verified_at']): ?>
-                        <div class="flex justify-between">
-                            <dt class="text-slate-500">Email Verified</dt>
-                            <dd class="text-slate-600 font-medium"><?= date('M d, Y H:i', strtotime($app['email_verified_at'])) ?></dd>
-                        </div>
-                    <?php endif; ?>
                     <?php if ($app['reviewed_at']): ?>
                         <div class="flex justify-between">
                             <dt class="text-slate-500">Reviewed</dt>

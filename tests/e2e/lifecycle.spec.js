@@ -19,7 +19,6 @@ const person = (key, first) => ({
 });
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const graduate = person('grad', 'Grace');
-const unverified = person('unv', 'Uma');
 const refused = person('ref', 'Remi');
 
 async function signIn(browser, username, password = passwords[username]) {
@@ -70,6 +69,14 @@ async function post(page, path, form) {
   return page.request.post(path, { form: { csrf_token, ...form }, maxRedirects: 0 });
 }
 
+// The login stays on screen until the admin presses OK
+async function closeLoginMessage(page) {
+  const box = page.locator('.swal2-popup', { hasText: 'password:' });
+  await expect(box).toContainText('emailed to the student');
+  await box.locator('.swal2-confirm').click();
+  await expect(box).toHaveCount(0);
+}
+
 let admin;
 let manager;
 let student;
@@ -81,24 +88,16 @@ test.beforeAll(async ({ browser }) => {
   manager = await signIn(browser, 'manager1');
 });
 
-test('applicant registers and verifies their email', async ({ browser }) => {
+test('applicant registers without any email step', async ({ browser }) => {
   const page = await register(browser, graduate);
-  await page.goto(await mailTo(graduate.email, /visit: (\S+)/));
-  await expect(page.locator('body')).toContainText('Email Verified!');
-  await page.reload();
-  await expect(page.locator('body')).toContainText('Email Verified!');
-});
-
-test('unverified application cannot be approved', async ({ browser }) => {
-  await register(browser, unverified);
-  const id = await applicationId(admin, unverified);
-  const response = await post(admin, `/admin/applications/${id}/approve`, { batch_id: '1', manager_id: '1' });
-  expect((await response.json()).success).toBe(false);
+  await expect(page.locator('body')).toContainText('waiting for review');
+  expect(await readFile(mailLog, 'utf8').catch(() => '')).not.toContain(graduate.email);
+  await applicationId(admin, graduate);
+  await expect(admin.locator('tr[data-app-id]', { hasText: graduate.matric_no })).toContainText('Pending Review');
 });
 
 test('rejected application cannot be approved afterwards', async ({ browser }) => {
-  const page = await register(browser, refused);
-  await page.goto(await mailTo(refused.email, /visit: (\S+)/));
+  await register(browser, refused);
   const id = await applicationId(admin, refused);
   expect((await (await post(admin, `/admin/applications/${id}/reject`, { reason: 'Test' })).json()).success).toBe(true);
   const response = await post(admin, `/admin/applications/${id}/approve`, { batch_id: '1', manager_id: '1' });
@@ -121,6 +120,7 @@ test('admin approves from the application page', async () => {
   const result = await (await reply).json();
   expect(result).toMatchObject({ success: true });
   studentId = String(result.student_id);
+  await closeLoginMessage(admin);
   const again = await (await post(admin, `/admin/applications/${id}/approve`, { batch_id: '1', manager_id: '1' })).json();
   expect(again.success).toBe(false);
   const rejected = await (await post(admin, `/admin/applications/${id}/reject`, { reason: 'Too late' })).json();
@@ -130,11 +130,12 @@ test('admin approves from the application page', async () => {
 test('a deleted student can apply again and gets their login back', async ({ browser }) => {
   const back = person('back', 'Bola');
   const enrol = async () => {
-    const page = await register(browser, back);
-    await page.goto(await mailTo(back.email, /visit: (\S+)/));
+    await register(browser, back);
     const id = await applicationId(admin, back);
     const reply = await (await post(admin, `/admin/applications/${id}/approve`, { batch_id: '1', manager_id: '1' })).json();
     expect(reply).toMatchObject({ success: true });
+    await admin.goto('/dashboard');
+    await closeLoginMessage(admin);
     return { id: reply.student_id, username: await mailTo(back.email, /Username: (\S+)/) };
   };
   const first = await enrol();

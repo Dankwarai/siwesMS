@@ -32,7 +32,7 @@ unset($_SESSION['old_input']); // refill once, so the details do not stay after 
                     Register for Industrial Training
                 </h1>
                 <p class="text-lg text-slate-600 max-w-xl mx-auto mb-8">
-                    Fill in your details to apply for the SIWES program. You'll receive a verification email after submission.
+                    Fill in your details to apply for the SIWES program. Our team will review your application.
                 </p>
             </div>
 

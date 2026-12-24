@@ -12,7 +12,6 @@ class StudentApplication extends BaseModel
     protected static array $searchable = ['reference_code', 'first_name', 'last_name', 'email', 'matric_no', 'institution', 'course'];
 
     public const STATUSES = [
-        'pending_verification' => 'Pending Email Verification',
         'pending'              => 'Pending Review',
         'under_review'         => 'Under Review',
         'approved'             => 'Approved',
@@ -99,20 +98,6 @@ class StudentApplication extends BaseModel
     }
 
     /**
-     * Find by verification token.
-     */
-    public static function findByToken(string $token): ?array
-    {
-        return Database::fetch(
-            'SELECT sa.*, b.name AS preferred_batch_name
-             FROM student_applications sa
-             LEFT JOIN batches b ON b.id = sa.preferred_batch_id
-             WHERE sa.verification_token = ? AND sa.deleted_at IS NULL',
-            [$token]
-        );
-    }
-
-    /**
      * Find by reference code.
      */
     public static function findByReference(string $referenceCode): ?array
@@ -155,14 +140,14 @@ class StudentApplication extends BaseModel
         // Check applications table still waiting for an answer. Approved ones became students, checked above.
         if ($matricNo !== '') {
             $app = Database::fetch(
-                'SELECT id FROM student_applications WHERE matric_no = ? AND status NOT IN ("rejected", "approved") AND NOT (status = "pending_verification" AND verification_expires < "' . date('Y-m-d H:i:s') . '") AND deleted_at IS NULL' . ($excludeId ? ' AND id != ?' : ''),
+                'SELECT id FROM student_applications WHERE matric_no = ? AND status NOT IN ("rejected", "approved") AND deleted_at IS NULL' . ($excludeId ? ' AND id != ?' : ''),
                 $excludeId ? [$matricNo, $excludeId] : [$matricNo]
             );
             if ($app) return 'matric_no';
         }
         if ($email !== '') {
             $app = Database::fetch(
-                'SELECT id FROM student_applications WHERE email = ? AND status NOT IN ("rejected", "approved") AND NOT (status = "pending_verification" AND verification_expires < "' . date('Y-m-d H:i:s') . '") AND deleted_at IS NULL' . ($excludeId ? ' AND id != ?' : ''),
+                'SELECT id FROM student_applications WHERE email = ? AND status NOT IN ("rejected", "approved") AND deleted_at IS NULL' . ($excludeId ? ' AND id != ?' : ''),
                 $excludeId ? [$email, $excludeId] : [$email]
             );
             if ($app) return 'email';
@@ -188,14 +173,6 @@ class StudentApplication extends BaseModel
             $next = (int) ($parts[2] ?? 0) + 1;
         }
         return $prefix . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
-    }
-
-    /**
-     * Generate secure verification token.
-     */
-    public static function generateVerificationToken(): string
-    {
-        return bin2hex(random_bytes(32));
     }
 
     /**
@@ -229,53 +206,9 @@ class StudentApplication extends BaseModel
     public static function create(array $data): int
     {
         $data['reference_code'] = self::generateReferenceCode();
-        $data['verification_token'] = self::generateVerificationToken();
-        $data['verification_expires'] = date('Y-m-d H:i:s', time() + 86400); // 24 hours
-        $data['status'] = 'pending_verification';
+        $data['status'] = 'pending';
 
         return Database::insert(self::$table, $data);
-    }
-
-    /**
-     * Mark email as verified.
-     */
-    public static function verifyEmail(int $id): bool
-    {
-        $updated = Database::update(
-            self::$table,
-            [
-                'status' => 'pending',
-                'email_verified_at' => date('Y-m-d H:i:s'),
-                // The token stays, so opening the link again says "already verified"
-                'verification_expires' => null,
-            ],
-            'id = ? AND status = "pending_verification" AND verification_expires > NOW()',
-            [$id]
-        );
-        return $updated > 0;
-    }
-
-    /**
-     * New link for an application whose email was never verified. Returns it, or null
-     * when there is none or a link was sent in the last minute.
-     */
-    public static function renewVerification(string $email): ?array
-    {
-        $app = Database::fetch(
-            'SELECT id, matric_no FROM student_applications
-             WHERE email = ? AND status = "pending_verification" AND deleted_at IS NULL
-               AND (verification_expires IS NULL OR verification_expires < ?)
-             ORDER BY id DESC LIMIT 1',
-            [$email, date('Y-m-d H:i:s', time() + 86400 - 60)]
-        );
-        if (!$app || self::hasDuplicate($email, (string) $app['matric_no'], (int) $app['id'])) {
-            return null;
-        }
-        Database::update(self::$table, [
-            'verification_token'   => self::generateVerificationToken(),
-            'verification_expires' => date('Y-m-d H:i:s', time() + 86400),
-        ], 'id = ?', [(int) $app['id']]);
-        return self::find((int) $app['id']);
     }
 
     /**
@@ -306,7 +239,7 @@ class StudentApplication extends BaseModel
                 throw new \RuntimeException('Application already approved');
             }
             if (!in_array($app['status'], ['pending', 'under_review'], true)) {
-                throw new \RuntimeException('Only a verified application awaiting review can be approved.');
+                throw new \RuntimeException('Only an application awaiting review can be approved.');
             }
 
             // Create student record
@@ -374,9 +307,16 @@ class StudentApplication extends BaseModel
             $pdo->commit();
 
             // Send welcome email
-            self::sendApprovalEmail($app, $studentIdCode, $userId, $initialPassword);
+            $emailed = self::sendApprovalEmail($app, $studentIdCode, $userId, $initialPassword);
 
-            return ['success' => true, 'student_id' => $studentPk, 'student_code' => $studentIdCode];
+            return [
+                'success'      => true,
+                'student_id'   => $studentPk,
+                'student_code' => $studentIdCode,
+                'username'     => (string) Database::scalar('SELECT username FROM users WHERE id = ?', [$userId]),
+                'password'     => $initialPassword,
+                'emailed'      => $emailed,
+            ];
         } catch (\Throwable $e) {
             $pdo->rollBack();
             error_log('[StudentApplication::approve] ' . $e->getMessage());
@@ -439,9 +379,9 @@ class StudentApplication extends BaseModel
     /**
      * Send approval email with credentials.
      */
-    private static function sendApprovalEmail(array $app, string $studentCode, int $userId, string $initialPassword): void
+    private static function sendApprovalEmail(array $app, string $studentCode, int $userId, string $initialPassword): bool
     {
-        if (empty($app['email'])) return;
+        if (empty($app['email'])) return false;
 
         $user = Database::fetch('SELECT username FROM users WHERE id = ?', [$userId]);
         $username = $user['username'] ?? $studentCode;
@@ -453,7 +393,7 @@ class StudentApplication extends BaseModel
         require VIEW_PATH . '/emails/application_approved.php';
         $html = ob_get_clean();
 
-        \App\Services\Mailer::send(
+        return \App\Services\Mailer::send(
             $app['email'],
             'Your ' . $appName . ' Application Approved — Welcome!',
             $html,
@@ -548,7 +488,6 @@ class StudentApplication extends BaseModel
     public static function statusBadgeClass(string $status): string
     {
         return match ($status) {
-            'pending_verification' => 'bg-amber-100 text-amber-800',
             'pending'              => 'bg-blue-100 text-blue-800',
             'under_review'         => 'bg-violet-100 text-violet-800',
             'approved'             => 'bg-green-100 text-green-800',

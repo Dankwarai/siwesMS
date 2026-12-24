@@ -188,7 +188,7 @@ test('registration form is empty again after a successful application', async ({
   for (const name of Object.keys(values)) await expect(page.locator(`#${name}`)).toHaveValue('');
 });
 
-test('applicant is told at once when the verification email cannot be sent', async ({ browser }) => {
+test('students can be registered and approved when email does not work', async ({ browser }) => {
   const admin = await as(browser, 'admin');
   const mail = fields => post(admin, '/settings?group=email', Object.fromEntries(Object.entries(fields).map(([k, v]) => [`setting[email.${k}]`, v])));
   await mail({ driver: 'smtp', host: '127.0.0.1', port: '9' }); // nothing listens here
@@ -200,7 +200,19 @@ test('applicant is told at once when the verification email cannot be sent', asy
       course: 'CS', matric_no: `NM/${run}`, siwes_start_date: '2026-01-01', siwes_end_date: '2026-03-01',
     })) await page.fill(`#${name}`, value);
     await page.locator('form[action$="/register"] button[type=submit]').click();
-    await expect(page.locator('body')).toContainText('could not send the verification email');
+    await expect(page).toHaveURL(/register\/thanks/);
+    await admin.goto(`/admin/applications?search=nomail${run}`);
+    const id = await admin.locator('tr[data-app-id]').first().getAttribute('data-app-id');
+    const reply = await (await post(admin, `/admin/applications/${id}/approve`, { batch_id: 1, manager_id: 1 })).json();
+    expect(reply).toMatchObject({ success: true });
+    expect(reply).not.toHaveProperty('password');
+    await admin.goto('/dashboard');
+    const [, username, password] = (await messages(admin)).match(/username: (\S+) \| password: (\S+)/);
+    await page.goto('/login');
+    await page.fill('#login', username);
+    await page.fill('#password', password);
+    await page.click('button[type=submit]');
+    await page.waitForURL(/change-password/);
   } finally {
     await mail({ driver: 'log', host: 'smtp.gmail.com', port: '587' });
   }

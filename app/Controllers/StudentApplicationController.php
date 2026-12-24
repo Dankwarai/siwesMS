@@ -13,7 +13,6 @@ use App\Models\Setting;
 use App\Models\StudentApplication;
 use App\Services\UploadService;
 use App\Services\Validator;
-use App\Services\Mailer;
 
 class StudentApplicationController extends Controller
 {
@@ -67,9 +66,11 @@ class StudentApplicationController extends Controller
         }
 
         $app = StudentApplication::find($appId);
-        $sent = $app && $this->sendVerificationEmail($app);
+        if ($app) {
+            $this->notifyAdmins($app);
+        }
 
-        redirect('register/thanks' . ($sent ? '' : '?email=failed'));
+        redirect('register/thanks');
     }
 
     /**
@@ -80,74 +81,6 @@ class StudentApplicationController extends Controller
         $this->view('students/application_thanks', [
             'pageTitle' => 'Application Submitted',
         ], null);
-    }
-
-    /**
-     * Handle email verification via token.
-     */
-    public function verifyEmail(array $params): void
-    {
-        $token = $params['token'] ?? '';
-        if (!$token) {
-            flash('error', 'Invalid verification link.');
-            redirect('register');
-        }
-
-        $app = StudentApplication::findByToken($token);
-        if (!$app) {
-            flash('error', 'Invalid or expired verification link.');
-            redirect('register');
-        }
-
-        if (!$app['email_verified_at'] && strtotime((string) $app['verification_expires']) < time()) {
-            $this->view('students/verify_email', [
-                'pageTitle' => 'Verification Link Expired',
-                'verified'  => false,
-                'app'       => $app,
-            ], null);
-            return;
-        }
-
-        if ($app['email_verified_at']) {
-            $this->view('students/verify_email', [
-                'pageTitle' => 'Email Verified',
-                'verified'  => true,
-                'app'       => $app,
-            ], null);
-            return;
-        }
-
-        if (StudentApplication::verifyEmail($app['id'])) {
-            // Notify admin
-            $verified = true;
-            $this->notifyAdmin($app);
-
-            // Send confirmation to student
-            $this->sendVerifiedEmail($app);
-
-            flash('success', 'Email verified successfully! Your application is now under review by our team.');
-        } else {
-            flash('error', 'Verification failed. Please try again.');
-        }
-
-        $this->view('students/verify_email', [
-            'pageTitle' => 'Email Verified',
-            'verified'  => $verified ?? false,
-            'app'       => StudentApplication::find($app['id']),
-        ], null);
-    }
-
-    /**
-     * Send a new verification link. The answer never reveals whether the email is known.
-     */
-    public function resendVerification(): void
-    {
-        $this->requireCsrf();
-        $app = StudentApplication::renewVerification(trim((string) ($_POST['email'] ?? '')));
-        if ($app) {
-            $this->sendVerificationEmail($app);
-        }
-        redirect('register/thanks?resent=1');
     }
 
     /* ==================== ADMIN ROUTES ==================== */
@@ -218,6 +151,14 @@ class StudentApplicationController extends Controller
             $instructorId,
             $adminNotes
         );
+
+        if ($result['success']) {
+            // Shown once after the page reloads, so the login is never lost if the email fails
+            flash('credentials', 'Student approved. Login credentials — username: ' . $result['username']
+                . ' | password: ' . $result['password'] . ' (must be changed on first login). '
+                . ($result['emailed'] ? 'They were also emailed to the student.' : 'The email could not be sent, so give these to the student.'));
+        }
+        unset($result['username'], $result['password'], $result['emailed']);
 
         $this->json($result);
     }
@@ -333,86 +274,24 @@ class StudentApplicationController extends Controller
     }
 
     /**
-     * Send verification email to student.
+     * Tell admins inside the system that an application is waiting. Applicants never wait for an email.
      */
-    private function sendVerificationEmail(array $app): bool
-    {
-        $verifyUrl = BASE_URL . '/register/verify/' . $app['verification_token'];
-        $appName = (string) Setting::get('app.name', 'S&I IT Partners');
-
-        ob_start();
-        require VIEW_PATH . '/emails/application_submitted.php';
-        $html = ob_get_clean();
-
-        return Mailer::send(
-            $app['email'],
-            'Verify your email for ' . $appName . ' SIWES Registration',
-            $html,
-            "Verify your email for $appName\n\nPlease visit: $verifyUrl\n\nThis link expires in 24 hours."
-        );
-    }
-
-    /**
-     * Send confirmation email after verification.
-     */
-    private function sendVerifiedEmail(array $app): void
-    {
-        $appName = (string) Setting::get('app.name', 'S&I IT Partners');
-
-        ob_start();
-        $referenceCode = $app['reference_code'];
-        $firstName = $app['first_name'];
-        $lastName = $app['last_name'];
-        require VIEW_PATH . '/emails/application_verified.php';
-        $html = ob_get_clean();
-
-        Mailer::send(
-            $app['email'],
-            'Email Verified — ' . $appName . ' SIWES Application',
-            $html,
-            "Email Verified — $appName\n\nApplication Reference: {$app['reference_code']}\n\nYour application is under review. We will notify you of the decision."
-        );
-    }
-
-    /**
-     * Notify admin of new verified application.
-     */
-    private function notifyAdmin(array $app): void
+    private function notifyAdmins(array $app): void
     {
         $admins = Database::fetchAll(
-            'SELECT u.id, u.email FROM users u
+            'SELECT DISTINCT u.id FROM users u
              JOIN user_roles ur ON ur.user_id = u.id
              JOIN roles r ON r.id = ur.role_id
-             WHERE r.slug IN ("super_admin","admin") AND u.status = "active"'
+             WHERE r.slug IN ("super_admin","admin") AND u.status = "active" AND u.deleted_at IS NULL'
         );
-
-        $appName = (string) Setting::get('app.name', 'S&I IT Partners');
-        $adminUrl = BASE_URL . '/admin/applications/' . $app['id'];
-
         foreach ($admins as $admin) {
-            if ($admin['email']) {
-                ob_start();
-                $referenceCode = $app['reference_code'];
-                $firstName = $app['first_name'];
-                $lastName = $app['last_name'];
-                $email = $app['email'];
-                $matricNo = $app['matric_no'] ?? 'N/A';
-                $institution = $app['institution'];
-                $course = $app['course'];
-                $batchName = $app['preferred_batch_name'] ?? 'Not specified';
-                require VIEW_PATH . '/emails/admin_new_application.php';
-                $html = ob_get_clean();
-
-                Mailer::send(
-                    $admin['email'],
-                    'New SIWES Application Requires Review — ' . $app['reference_code'],
-                    $html,
-                    "New Application: {$app['reference_code']}\nName: {$app['first_name']} {$app['last_name']}\nEmail: {$app['email']}\nMatric: {$app['matric_no']}\nInstitution: {$app['institution']}\nCourse: {$app['course']}\nBatch: {$app['preferred_batch_name']}\n\nReview: $adminUrl"
-                );
-
-                // Also create in-app notification
-                $this->notify($admin['id'], 'new_application', 'New Application: ' . $app['reference_code'], 'A new SIWES application requires review.', $adminUrl);
-            }
+            $this->notify(
+                (int) $admin['id'],
+                'new_application',
+                'New Application: ' . $app['reference_code'],
+                $app['first_name'] . ' ' . $app['last_name'] . ' applied and is waiting for review.',
+                BASE_URL . '/admin/applications/' . $app['id']
+            );
         }
     }
 }
